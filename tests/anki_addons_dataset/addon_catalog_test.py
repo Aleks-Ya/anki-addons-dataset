@@ -15,6 +15,7 @@ from anki_addons_dataset import addon_catalog
 from anki_addons_dataset.addon_catalog import _step_snapshot_date, _upload_free, main
 from anki_addons_dataset.argument.script_arguments import Operation
 from anki_addons_dataset.common.data_types import SnapshotDate
+from anki_addons_dataset.common.run_lock import RunLock
 from anki_addons_dataset.config.app_config import AppConfig, SampleConfig
 
 
@@ -211,3 +212,23 @@ def test_run_rejects_an_upload_of_a_sampled_run_before_any_step(monkeypatch: Mon
             addon_catalog._run()
 
     facade_class.return_value.process.assert_not_called()
+
+
+def test_run_fails_while_another_run_holds_the_lock(monkeypatch: MonkeyPatch, tmp_path: Path):
+    with RunLock(tmp_path / "working-dir" / "run.lock"), \
+            patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "report", "-w", str(tmp_path / "working-dir"),
+                                          "-c", str(tmp_path / "missing-config.yaml")])
+        with pytest.raises(RuntimeError, match="Another anki-addons-dataset run"):
+            addon_catalog._run()
+
+    facade_class.return_value.process.assert_not_called()
+
+
+def test_run_of_info_alone_ignores_the_lock(monkeypatch: MonkeyPatch, tmp_path: Path):
+    with RunLock(tmp_path / "working-dir" / "run.lock"):
+        process: Mock = __run(monkeypatch, tmp_path, "info")
+
+    assert [operation for operation, _ in __steps(process)] == [Operation.INFO]

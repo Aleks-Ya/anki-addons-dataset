@@ -124,6 +124,9 @@ class WorkingDir:
     def get_history_dir(self) -> Path:
         return self.__history_dir
 
+    def get_lock_file(self) -> Path:
+        return self.__working_dir_path / "run.lock"
+
     def get_bundle_dir(self) -> Path:
         return self.__bundle_dir
 

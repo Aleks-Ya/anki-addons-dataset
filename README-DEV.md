@@ -95,7 +95,10 @@ Snapshot dates, ways to run a release or the working source, and sample runs: [d
 ### Daily schedule
 `daily` updates `latest/` from an incremental download of today (see
 [Incremental download](docs/pipeline.md#5-incremental-download)), and a full download on the 1st adds the monthly
-snapshot to `history/`. Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
+snapshot to `history/`. Only one run at a time works on the working directory: a run that finds `run.lock` held
+fails at once and is retried only by its timer's next firing. If both timers fire together, e.g. after downtime
+over the 1st, check the logs, and run a lost monthly update by hand with the two commands of its service.
+Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
 snapshots included, into `backups/`. Both runs need a running `clamd`. 11:00 UTC is outside DeepSeek's peak hours
 (01:00-04:00 and 06:00-10:00 UTC on weekdays), when the `ai` step fails. systemd user services often lack
 `~/.local/bin` on their `PATH`: write the full path that `command -v anki-addons-dataset` prints. The

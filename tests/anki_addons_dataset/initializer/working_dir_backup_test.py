@@ -148,3 +148,14 @@ def test_backup_skips_missing_working_dir(working_dir: WorkingDir, working_dir_b
     working_dir_backup.backup_existing_content()
 
     assert not working_dir.get_path().exists()
+
+
+@freeze_time("2026-05-01 14:25:45")
+def test_backup_keeps_the_run_lock_in_place(working_dir: WorkingDir, working_dir_backup: WorkingDirBackup):
+    seed_content(working_dir)
+    working_dir.get_lock_file().write_text("pid 1, started 2026-05-01 14:25:40")
+
+    working_dir_backup.backup_existing_content()
+
+    assert working_dir.get_lock_file().read_text() == "pid 1, started 2026-05-01 14:25:40"
+    assert not (working_dir.get_backups_dir() / "20260501-142545" / "run.lock").exists()
