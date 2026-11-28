@@ -54,6 +54,12 @@ def test_seed_copies_the_pages_of_unchanged_addons(previous_dir: SnapshotDir, cu
         "base": "2026-01-01", "changed": [7, __NOTE_SIZE]}
 
 
+def test_mark_writes_only_the_base(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    IncrementalSeeder(previous_dir, current_dir).mark()
+
+    assert json.loads(current_dir.get_incremental_file().read_text()) == {"base": "2026-01-01"}
+
+
 def test_seed_keeps_the_pages_already_in_the_snapshot(previous_dir: SnapshotDir, current_dir: SnapshotDir,
                                                       headers: list[AddonHeader]):
     current_dir.get_addon_page_dir().mkdir(parents=True)

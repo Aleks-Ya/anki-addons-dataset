@@ -1,3 +1,4 @@
+import json
 import logging
 from dataclasses import replace
 from datetime import date, datetime
@@ -445,6 +446,8 @@ def test_incremental_download_seeds_from_the_previous_snapshot(
     collect: Mock = __download(collector_facade, snapshot_date, addon_infos, True)
 
     assert isinstance(collect.call_args.kwargs["seeder"], IncrementalSeeder)
+    assert json.loads(working_dir.get_snapshot_dir(snapshot_date).get_incremental_file().read_text()) == {
+        "base": "2025-01-01"}
 
 
 def test_full_download_does_not_seed(collector_facade: CollectorFacade, snapshot_date: SnapshotDate,
@@ -470,6 +473,69 @@ def test_incremental_download_from_an_unfinished_snapshot_raises(
 
     with pytest.raises(ValueError, match="2025-01-01 is incomplete"):
         __download(collector_facade, snapshot_date, addon_infos, True)
+
+
+def __finished_previous_snapshot(working_dir: WorkingDir) -> None:
+    previous_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 1))).create()
+    RawMetadataCollector(previous_dir).set_finish_datetime(datetime(2025, 1, 1, 12))
+
+
+def __started_full_snapshot(working_dir: WorkingDir, snapshot_date: SnapshotDate) -> SnapshotDir:
+    snapshot_dir: SnapshotDir = working_dir.get_snapshot_dir(snapshot_date).create()
+    RawMetadataCollector(snapshot_dir).set_start_datetime(datetime(2025, 1, 25, 9))
+    return snapshot_dir
+
+
+def __started_incremental_snapshot(working_dir: WorkingDir, snapshot_date: SnapshotDate) -> SnapshotDir:
+    snapshot_dir: SnapshotDir = __started_full_snapshot(working_dir, snapshot_date)
+    snapshot_dir.get_incremental_file().write_text('{"base": "2025-01-01"}')
+    return snapshot_dir
+
+
+def test_incremental_download_into_a_full_snapshot_raises(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    __finished_previous_snapshot(working_dir)
+    snapshot_dir: SnapshotDir = __started_full_snapshot(working_dir, snapshot_date)
+
+    with pytest.raises(ValueError, match="2025-01-25 is a full download"):
+        __download(collector_facade, snapshot_date, addon_infos, True)
+
+    assert not snapshot_dir.is_incremental()
+
+
+def test_full_download_into_an_incremental_snapshot_raises(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    snapshot_dir: SnapshotDir = __started_incremental_snapshot(working_dir, snapshot_date)
+
+    with pytest.raises(ValueError, match="2025-01-25 is an incremental download"):
+        __download(collector_facade, snapshot_date, addon_infos, False)
+
+    assert snapshot_dir.is_incremental()
+    assert RawMetadataCollector(snapshot_dir).read_metadata().finish_timestamp is None
+
+
+def test_incremental_download_resumes_an_incremental_snapshot(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    __finished_previous_snapshot(working_dir)
+    snapshot_dir: SnapshotDir = __started_incremental_snapshot(working_dir, snapshot_date)
+
+    __download(collector_facade, snapshot_date, addon_infos, True)
+
+    assert RawMetadataCollector(snapshot_dir).read_metadata().finish_timestamp is not None
+
+
+def test_full_download_resumes_a_full_snapshot(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    snapshot_dir: SnapshotDir = __started_full_snapshot(working_dir, snapshot_date)
+
+    __download(collector_facade, snapshot_date, addon_infos, False)
+
+    assert not snapshot_dir.is_incremental()
+    assert RawMetadataCollector(snapshot_dir).read_metadata().finish_timestamp is not None
 
 
 def __history(working_dir: WorkingDir) -> list[str]:

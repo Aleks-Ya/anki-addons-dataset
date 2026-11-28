@@ -3,6 +3,7 @@ import logging
 import shutil
 from logging import Logger
 from pathlib import Path
+from typing import Optional
 
 from anki_addons_dataset.collector.anki_versions_collector import AnkiVersionsCollector
 from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddonDetector, ChangedAddons
@@ -16,6 +17,9 @@ class IncrementalSeeder:
     def __init__(self, previous_snapshot_dir: SnapshotDir, snapshot_dir: SnapshotDir) -> None:
         self.__previous_snapshot_dir: SnapshotDir = previous_snapshot_dir
         self.__snapshot_dir: SnapshotDir = snapshot_dir
+
+    def mark(self) -> None:
+        self.__write_incremental_file(None)
 
     def seed(self, headers: list[AddonHeader]) -> ChangedAddons:
         changed: ChangedAddons = ChangedAddonDetector.detect(self.__previous_snapshot_dir, headers)
@@ -68,9 +72,8 @@ class IncrementalSeeder:
                 copied_count += 1
         return copied_count
 
-    def __write_incremental_file(self, changed_ids: set[AddonId]) -> None:
-        content: dict[str, object] = {
-            "base": self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date().isoformat(),
-            "changed": sorted(changed_ids),
-        }
+    def __write_incremental_file(self, changed_ids: Optional[set[AddonId]]) -> None:
+        content: dict[str, object] = {"base": self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date().isoformat()}
+        if changed_ids is not None:
+            content["changed"] = sorted(changed_ids)
         self.__snapshot_dir.get_incremental_file().write_text(json.dumps(content, indent=2))

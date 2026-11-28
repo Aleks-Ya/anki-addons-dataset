@@ -75,9 +75,12 @@ class CollectorFacade:
         if not snapshot_date:
             raise ValueError("Snapshot date is required")
         snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date)
+        self.__check_mode(snapshot_dir, incremental)
         prev_snapshot_dir: Optional[SnapshotDir] = self.__working_dir.get_previous_snapshot_dir(snapshot_date)
         seeder: Optional[IncrementalSeeder] = self.__seeder(prev_snapshot_dir, snapshot_dir) if incremental else None
         snapshot_dir.create()
+        if seeder is not None:
+            seeder.mark()
         script_version: ScriptVersion = self.__script_version()
         raw_metadata_collector: RawMetadataCollector = RawMetadataCollector(snapshot_dir)
         if not raw_metadata_collector.read_metadata().start_timestamp:
@@ -94,6 +97,18 @@ class CollectorFacade:
         if prev_snapshot_dir is not None:
             self.__working_dir.prune_incremental_snapshots(prev_snapshot_dir.snapshot_dir_to_snapshot_date())
         log.info(f"===== Downloaded snapshot for {snapshot_date} =====\n")
+
+    @staticmethod
+    def __check_mode(snapshot_dir: SnapshotDir, incremental: bool) -> None:
+        snapshot_date: SnapshotDate = snapshot_dir.snapshot_dir_to_snapshot_date()
+        if snapshot_dir.is_incremental():
+            if not incremental:
+                raise ValueError(f"Snapshot {snapshot_date} is an incremental download: a full one would keep its "
+                                 f"copied pages. Resume it with 'download --incremental', "
+                                 f"or delete {snapshot_dir.get_path()} first.")
+        elif incremental and RawMetadataCollector(snapshot_dir).read_metadata().start_timestamp is not None:
+            raise ValueError(f"Snapshot {snapshot_date} is a full download: an incremental one would turn it into "
+                             f"an incremental snapshot. Resume it with a full 'download'.")
 
     @staticmethod
     def __seeder(prev_snapshot_dir: Optional[SnapshotDir], snapshot_dir: SnapshotDir) -> IncrementalSeeder:
