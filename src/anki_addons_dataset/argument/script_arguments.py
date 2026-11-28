@@ -37,16 +37,24 @@ class ScriptArguments:
         self.namespace: Namespace = parser.parse_intermixed_args()
 
     def get_snapshot_date(self) -> Optional[SnapshotDate]:
-        return self.namespace.snapshot_date
+        snapshot_date: Optional[SnapshotDate] = self.namespace.snapshot_date
+        if snapshot_date is None and self.is_daily():
+            return SnapshotDate(date.today())
+        return snapshot_date
 
     def get_operations(self) -> list[Operation]:
         operations: list[Operation] = []
         for operation in self.namespace.operations:
             if operation.lower() == "all":
                 operations.extend(Operation)
+            elif operation.lower() == "daily":
+                operations.extend(member for member in Operation if member != Operation.INIT)
             else:
                 operations.append(Operation[operation.upper()])
         return operations
+
+    def is_daily(self) -> bool:
+        return any(name.lower() == "daily" for name in self.namespace.operations)
 
     def has_explicit_operation(self, operation: Operation) -> bool:
         return any(name.lower() == operation.value for name in self.namespace.operations)
@@ -69,7 +77,7 @@ class ScriptArguments:
         return self.namespace.sample_snapshots
 
     def is_incremental(self) -> bool:
-        return self.namespace.incremental
+        return self.namespace.incremental or self.is_daily()
 
     def get_page_load_timeout(self) -> PageLoadTimeout:
         return PageLoadTimeout(self.namespace.page_load_timeout)

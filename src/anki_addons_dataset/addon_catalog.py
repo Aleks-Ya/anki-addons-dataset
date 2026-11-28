@@ -32,7 +32,7 @@ def _upload_free(operations: list[Operation], arguments: ScriptArguments, config
 
 def _step_snapshot_date(arguments: ScriptArguments, operation: Operation,
                         snapshot_date: Optional[SnapshotDate]) -> Optional[SnapshotDate]:
-    if snapshot_date and not arguments.has_explicit_operation(operation):
+    if snapshot_date and not arguments.is_daily() and not arguments.has_explicit_operation(operation):
         log.info(f"Ignoring -d {snapshot_date} for the '{operation.value}' step: processing every snapshot")
         return None
     return snapshot_date

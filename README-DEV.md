@@ -85,11 +85,56 @@ pipeline order:
 ```bash
 anki-addons-dataset init download -d 2026-01-01 scan ai parse
 anki-addons-dataset all -d 2026-01-01          # equivalent to: info init download scan ai parse report bundle upload
+anki-addons-dataset daily                      # info download --incremental scan ai parse report bundle upload, for today
 anki-addons-dataset parse report               # run only the given steps
 anki-addons-dataset info                       # just print version and configuration
 ```
 
 Snapshot dates, ways to run a release or the working source, and sample runs: [docs/pipeline.md](docs/pipeline.md)
+
+### Daily schedule
+`daily` updates `latest/` from an incremental download of today (see
+[Incremental download](docs/pipeline.md#5-incremental-download)), and a full download on the 1st adds the monthly
+snapshot to `history/`. Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
+snapshots included, into `backups/`. Both runs need a running `clamd`. 11:00 UTC is outside DeepSeek's peak hours
+(01:00-04:00 and 06:00-10:00 UTC on weekdays), when the `ai` step fails. systemd user services often lack
+`~/.local/bin` on their `PATH`: write the full path that `command -v anki-addons-dataset` prints.
+
+`~/.config/systemd/user/anki-addons-daily.service` and `anki-addons-daily.timer`:
+```ini
+[Service]
+Type=oneshot
+ExecStart=anki-addons-dataset daily
+
+[Timer]
+OnCalendar=*-*-02..31 11:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+`~/.config/systemd/user/anki-addons-monthly.service` and `anki-addons-monthly.timer`; the second command has no
+`-d`, so it re-processes the whole history:
+```ini
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'anki-addons-dataset info download -d "$(date +%%F)"'
+ExecStart=anki-addons-dataset scan ai parse report bundle upload
+
+[Timer]
+OnCalendar=*-*-01 11:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now anki-addons-daily.timer anki-addons-monthly.timer
+loginctl enable-linger "$USER"   # keep the timers running without a login session
+```
 
 ## Create a new version of HuggingFace dataset **from sources** by steps
 1. Upgrade Python packages: `./uv_update.sh`

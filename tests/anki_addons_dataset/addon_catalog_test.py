@@ -7,6 +7,7 @@ from typing import Any, Optional
 from unittest.mock import Mock, patch
 
 import pytest
+from freezegun import freeze_time
 from _pytest.logging import LogCaptureFixture
 from _pytest.monkeypatch import MonkeyPatch
 
@@ -17,9 +18,10 @@ from anki_addons_dataset.common.data_types import SnapshotDate
 from anki_addons_dataset.config.app_config import AppConfig, SampleConfig
 
 
-def __arguments(explicit_operation: bool) -> Mock:
+def __arguments(explicit_operation: bool, daily: bool = False) -> Mock:
     arguments: Mock = Mock()
     arguments.has_explicit_operation.return_value = explicit_operation
+    arguments.is_daily.return_value = daily
     return arguments
 
 
@@ -86,6 +88,12 @@ def test_all_hides_the_snapshot_date_from_report(caplog: LogCaptureFixture):
 
     assert _step_snapshot_date(__arguments(False), Operation.REPORT, snapshot_date) is None
     assert "Ignoring -d 2025-01-01 for the 'report' step" in caplog.text
+
+
+def test_daily_passes_the_snapshot_date_to_every_step():
+    snapshot_date: SnapshotDate = SnapshotDate(date.fromisoformat("2025-01-01"))
+    for operation in (Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT):
+        assert _step_snapshot_date(__arguments(False, daily=True), operation, snapshot_date) == snapshot_date
 
 
 def test_no_snapshot_date_stays_none():
@@ -155,6 +163,28 @@ def test_run_all_runs_every_step_and_hides_the_date_from_the_offline_steps(
     assert "not found, using defaults" in caplog.text
     assert "===== Execution time =====" in caplog.text
     assert "Total" in caplog.text
+
+
+@freeze_time("2026-11-28 11:00:00")
+def test_run_daily_runs_today_incrementally_without_init(monkeypatch: MonkeyPatch, tmp_path: Path):
+    today: SnapshotDate = SnapshotDate(date(2026, 11, 28))
+    monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "daily", "-w", str(tmp_path / "working-dir"),
+                                      "-c", str(tmp_path / "missing-config.yaml")])
+    with patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        addon_catalog._run()
+
+    assert __steps(facade_class.return_value.process) == [
+        (Operation.INFO, today), (Operation.DOWNLOAD, today), (Operation.SCAN, today), (Operation.AI, today),
+        (Operation.PARSE, today), (Operation.REPORT, today), (Operation.BUNDLE, today), (Operation.UPLOAD, today)]
+    assert facade_class.call_args.args[5] is True
+
+
+def test_run_daily_of_a_sampled_run_skips_upload(monkeypatch: MonkeyPatch, tmp_path: Path):
+    process: Mock = __run(monkeypatch, tmp_path, "daily", "-d", "2025-01-01", "--sample-addons", "5")
+
+    assert Operation.UPLOAD not in [operation for operation, _ in __steps(process)]
 
 
 def test_run_passes_the_date_to_an_explicit_parse(monkeypatch: MonkeyPatch, tmp_path: Path):
