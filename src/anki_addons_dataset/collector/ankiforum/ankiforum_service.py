@@ -21,7 +21,7 @@ class AnkiForumService:
     def __init__(self, discourse_client: DiscourseClient, snapshot_dir: SnapshotDir, offline: bool):
         self.__discourse_client: DiscourseClient = discourse_client
         raw_dir: Path = snapshot_dir.get_raw_dir() / "3-forum"
-        self.__topic = raw_dir / "topic"
+        self.__topic = snapshot_dir.get_forum_topic_dir()
         self.__topic.mkdir(parents=True, exist_ok=True)
         self.__category_file: Path = raw_dir / "category" / f"{self.__add_ons_category_id}.json"
         self.__offline: bool = offline

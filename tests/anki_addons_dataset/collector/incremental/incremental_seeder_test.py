@@ -9,7 +9,7 @@ from anki_addons_dataset.collector.ankiweb.addons_page_parser import AddonsPageP
 from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddons
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonRating, HtmlStr, SnapshotDate, \
-    GithubRepo, GithubRepoName, GithubUserName
+    GithubRepo, GithubRepoName, GithubUserName, TopicId
 from anki_addons_dataset.common.working_dir import SnapshotDir, WorkingDir
 
 __ADDONS_PAGE: Path = Path(__file__).parent.parent / "ankiweb" / "addons_page.html"
@@ -98,3 +98,21 @@ def test_seed_github_copies_the_repos_only_unchanged_addons_link(previous_dir: S
     assert sorted(file.relative_to(github_dir).as_posix() for file in github_dir.rglob("*") if file.is_file()) == [
         "a/one/info.etag", "a/one/info.json", "a/one/readme.json", "b/two/NOT_FOUND_404"]
     assert (github_dir / "a/one/readme.json").read_text() == "current readme"
+
+
+def test_seed_forum_copies_the_topics_only_unchanged_addons_link(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    previous_topic_dir: Path = previous_dir.get_forum_topic_dir()
+    previous_topic_dir.mkdir(parents=True)
+    (previous_topic_dir / "1.json").write_text("previous 1")
+    (previous_topic_dir / "2.json").write_text("None")
+    (previous_topic_dir / "3.json").write_text("previous 3")
+    topic_dir: Path = current_dir.get_forum_topic_dir()
+    topic_dir.mkdir(parents=True)
+    (topic_dir / "1.json").write_text("current 1")
+
+    IncrementalSeeder(previous_dir, current_dir).seed_forum(
+        {TopicId(1), TopicId(2), TopicId(3), TopicId(4)}, {TopicId(3)})
+
+    assert sorted(file.name for file in topic_dir.iterdir()) == ["1.json", "2.json"]
+    assert (topic_dir / "1.json").read_text() == "current 1"
+    assert (topic_dir / "2.json").read_text() == "None"

@@ -9,7 +9,7 @@ from anki_addons_dataset.collector.author_resolver import AuthorResolver
 from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddons
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonInfo, AddonInfos, GithubRepo, \
-    GithubRepoName, GithubUserName
+    GithubRepoName, GithubUserName, TopicId
 
 
 def __collector(headers: list[AddonHeader], addon_info: AddonInfo, max_addons: Optional[int],
@@ -81,7 +81,7 @@ def test_collect_addons_downloads_one_author_page_per_author(addon_headers: list
     assert [call.args[0] for call in ankiweb_service.get_author_item_ids.call_args_list] == [10, 40, 50]
 
 
-def test_incremental_collect_seeds_pages_then_github_then_queues(addon_headers: list[AddonHeader],
+def test_incremental_collect_seeds_pages_then_github_and_forum_then_queues(addon_headers: list[AddonHeader],
                                                                  addon_info: AddonInfo):
     seeder: Mock = Mock(spec=IncrementalSeeder)
     seeder.seed.return_value = ChangedAddons([AddonId(30)], [AddonId(10)], [])
@@ -90,10 +90,13 @@ def test_incremental_collect_seeds_pages_then_github_then_queues(addon_headers: 
     repos: dict[int, list[GithubRepo]] = {
         10: [__repo("changed")], 20: [__repo("unchanged"), __repo("shared")], 30: [__repo("shared")]}
     github_enricher.linked_repos.side_effect = lambda info: repos[info.header.id]
+    topics: dict[int, Optional[TopicId]] = {10: TopicId(1), 20: TopicId(2), 30: None}
+    anki_forum_enricher.linked_topic_id.side_effect = lambda info: topics[info.header.id]
     calls: Mock = Mock()
     calls.attach_mock(seeder.seed, "seed")
     calls.attach_mock(ankiweb_service.get_addon_info, "get_addon_info")
     calls.attach_mock(seeder.seed_github, "seed_github")
+    calls.attach_mock(seeder.seed_forum, "seed_forum")
     calls.attach_mock(github_enricher.download_in_background, "github")
     calls.attach_mock(anki_forum_enricher.download_in_background, "forum")
 
@@ -102,13 +105,14 @@ def test_incremental_collect_seeds_pages_then_github_then_queues(addon_headers: 
     seeder.seed.assert_called_once_with(addon_headers[:3])
     seeder.seed_github.assert_called_once_with({__repo("unchanged"), __repo("shared")},
                                                {__repo("changed"), __repo("shared")})
+    seeder.seed_forum.assert_called_once_with({TopicId(2)}, {TopicId(1)})
     assert [name for name, _, _ in calls.mock_calls] == [
-        "seed", "get_addon_info", "get_addon_info", "get_addon_info", "seed_github",
+        "seed", "get_addon_info", "get_addon_info", "get_addon_info", "seed_github", "seed_forum",
         "github", "forum", "github", "forum", "github", "forum"]
 
 
 def test_full_collect_queues_each_addon_after_its_page(addon_headers: list[AddonHeader], addon_info: AddonInfo):
-    collector, ankiweb_service, github_enricher, _ = __collector(addon_headers, addon_info, 2)
+    collector, ankiweb_service, github_enricher, anki_forum_enricher = __collector(addon_headers, addon_info, 2)
     calls: Mock = Mock()
     calls.attach_mock(ankiweb_service.get_addon_info, "get_addon_info")
     calls.attach_mock(github_enricher.download_in_background, "github")
@@ -117,6 +121,7 @@ def test_full_collect_queues_each_addon_after_its_page(addon_headers: list[Addon
 
     assert [name for name, _, _ in calls.mock_calls] == ["get_addon_info", "github", "get_addon_info", "github"]
     github_enricher.linked_repos.assert_not_called()
+    anki_forum_enricher.linked_topic_id.assert_not_called()
 
 
 def __repo(name: str) -> GithubRepo:

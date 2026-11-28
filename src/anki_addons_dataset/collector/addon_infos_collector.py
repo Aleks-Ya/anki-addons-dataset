@@ -8,7 +8,7 @@ from anki_addons_dataset.collector.ankiweb.ankiweb_service import AnkiWebService
 from anki_addons_dataset.collector.author_resolver import AuthorResolver
 from anki_addons_dataset.collector.github.github_enricher import GithubEnricher
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
-from anki_addons_dataset.common.data_types import AddonInfo, AddonHeader, AddonInfos, AddonId, GithubRepo
+from anki_addons_dataset.common.data_types import AddonInfo, AddonHeader, AddonInfos, AddonId, GithubRepo, TopicId
 
 log: Logger = logging.getLogger(__name__)
 
@@ -63,10 +63,17 @@ class AddonInfosCollector:
         addon_infos: AddonInfos = self.__get_addon_infos(addon_headers, False)
         unchanged_repos: set[GithubRepo] = set()
         changed_repos: set[GithubRepo] = set()
+        unchanged_topics: set[TopicId] = set()
+        changed_topics: set[TopicId] = set()
         for addon_info in addon_infos:
+            is_changed: bool = addon_info.header.id in changed_ids
             repos: list[GithubRepo] = self.__github_enricher.linked_repos(addon_info)
-            (changed_repos if addon_info.header.id in changed_ids else unchanged_repos).update(repos)
+            (changed_repos if is_changed else unchanged_repos).update(repos)
+            topic_id: Optional[TopicId] = self.__anki_forum_enricher.linked_topic_id(addon_info)
+            if topic_id is not None:
+                (changed_topics if is_changed else unchanged_topics).add(topic_id)
         seeder.seed_github(unchanged_repos, changed_repos)
+        seeder.seed_forum(unchanged_topics, changed_topics)
         for addon_info in addon_infos:
             self.__enqueue(addon_info)
         return addon_infos

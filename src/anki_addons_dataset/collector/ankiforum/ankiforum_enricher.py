@@ -39,6 +39,10 @@ class AnkiForumEnricher(Enricher):
         return AddonInfos([self.__enrich(addon_info, self.__anki_forum_infos[addon_info.header.id])
                            for addon_info in addon_infos])
 
+    def linked_topic_id(self, addon_info: AddonInfo) -> Optional[TopicId]:
+        decided: Optional[tuple[URL, AnkiForumTopicSource]] = self.__topic_selector.decided_topic(addon_info)
+        return AnkiForumTopic.extract_topic_id(decided[0]) if decided is not None else None
+
     def _download(self, addon_info: AddonInfo) -> None:
         anki_forum: Optional[AnkiForumInfo] = self.__fetch(addon_info)
         with self.__lock:
