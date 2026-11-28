@@ -130,17 +130,28 @@ def test_prune_incremental_snapshots_deletes_only_older_incremental_ones(working
     __snapshot(working_dir, "2025-01-04", False)
     __snapshot(working_dir, "2025-01-05", True)
 
-    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 4)))
+    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 5)), SnapshotDate(date(2025, 1, 4)))
 
     assert [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()] == [
         "2025-01-01", "2025-01-04", "2025-01-05"]
+
+
+def test_prune_incremental_snapshots_keeps_the_base_and_deletes_newer_leftovers(working_dir: WorkingDir):
+    __snapshot(working_dir, "2025-01-01", True)
+    __snapshot(working_dir, "2025-01-02", True)
+    __snapshot(working_dir, "2025-01-03", True)
+
+    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 3)), SnapshotDate(date(2025, 1, 1)))
+
+    assert [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()] == [
+        "2025-01-01", "2025-01-03"]
 
 
 def test_prune_incremental_snapshots_keeps_full_snapshots(working_dir: WorkingDir):
     __snapshot(working_dir, "2025-01-01", False)
     __snapshot(working_dir, "2025-01-02", False)
 
-    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 3)))
+    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 3)), SnapshotDate(date(2025, 1, 2)))
 
     assert [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()] == [
         "2025-01-01", "2025-01-02"]

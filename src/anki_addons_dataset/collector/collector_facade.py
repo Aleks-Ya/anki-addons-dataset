@@ -76,7 +76,7 @@ class CollectorFacade:
             raise ValueError("Snapshot date is required")
         snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date)
         self.__check_mode(snapshot_dir, incremental)
-        prev_snapshot_dir: Optional[SnapshotDir] = self.__working_dir.get_previous_snapshot_dir(snapshot_date)
+        prev_snapshot_dir: Optional[SnapshotDir] = self.__base_snapshot_dir(snapshot_date)
         seeder: Optional[IncrementalSeeder] = self.__seeder(prev_snapshot_dir, snapshot_dir) if incremental else None
         snapshot_dir.create()
         if seeder is not None:
@@ -95,8 +95,16 @@ class CollectorFacade:
         if not raw_metadata_collector.read_metadata().finish_timestamp:
             raw_metadata_collector.set_finish_datetime(datetime.now().replace(microsecond=0))
         if prev_snapshot_dir is not None:
-            self.__working_dir.prune_incremental_snapshots(prev_snapshot_dir.snapshot_dir_to_snapshot_date())
+            self.__working_dir.prune_incremental_snapshots(
+                snapshot_date, prev_snapshot_dir.snapshot_dir_to_snapshot_date())
         log.info(f"===== Downloaded snapshot for {snapshot_date} =====\n")
+
+    def __base_snapshot_dir(self, snapshot_date: SnapshotDate) -> Optional[SnapshotDir]:
+        finished: list[SnapshotDir] = [
+            snapshot_dir for snapshot_dir in self.__working_dir.list_snapshot_dirs()
+            if snapshot_dir.snapshot_dir_to_snapshot_date() < snapshot_date
+            and RawMetadataCollector(snapshot_dir).read_metadata().finish_timestamp is not None]
+        return finished[-1] if finished else None
 
     @staticmethod
     def __check_mode(snapshot_dir: SnapshotDir, incremental: bool) -> None:
@@ -113,11 +121,8 @@ class CollectorFacade:
     @staticmethod
     def __seeder(prev_snapshot_dir: Optional[SnapshotDir], snapshot_dir: SnapshotDir) -> IncrementalSeeder:
         if prev_snapshot_dir is None:
-            raise ValueError("An incremental download needs a previous snapshot. Run a full 'download' first.")
-        if RawMetadataCollector(prev_snapshot_dir).read_metadata().finish_timestamp is None:
-            prev_snapshot_date: SnapshotDate = prev_snapshot_dir.snapshot_dir_to_snapshot_date()
-            raise ValueError(f"The previous snapshot {prev_snapshot_date} is incomplete: "
-                             f"finish its 'download' before an incremental one.")
+            raise ValueError("An incremental download needs a finished previous snapshot. "
+                             "Run a full 'download' first.")
         return IncrementalSeeder(prev_snapshot_dir, snapshot_dir)
 
     def scan_snapshots(self, snapshot_date: Optional[SnapshotDate]) -> None:
