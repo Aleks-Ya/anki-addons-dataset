@@ -87,9 +87,9 @@ skips it, so a partial dataset cannot reach HuggingFace.
 ## 5. Incremental download
 
 A daily update does not need every addon page again. `--incremental` reads the list page, compares it
-with the previous snapshot's and scrapes only the addons that changed: new ones, and those whose
-title, rating, Modified date or Anki version differs. The pages of the other addons and all author
-pages are copied from the previous snapshot.
+with the base's, the newest earlier snapshot whose download finished, and scrapes only the addons that
+changed: new ones, and those whose title, rating, Modified date or Anki version differs. The pages of
+the other addons and all author pages are copied from the base.
 
 ```bash
 uv run anki-addons-dataset download -d $(date +%F) --incremental
@@ -99,16 +99,21 @@ uv run anki-addons-dataset daily   # info download --incremental scan ai parse r
 `daily` defaults `-d` to today and passes it to `scan`, `ai`, `parse` and `report`, so they process only
 today's snapshot. README-DEV.md has a systemd schedule for it.
 
-The base is the newest earlier snapshot whose `download` finished; one left unfinished by a failed run is
-skipped, so it does not block the next day's run, and without a finished one the download refuses to start. A download continues a snapshot only in the
-mode it was started in: `--incremental` refuses a date that already holds a full download, such as the
-monthly snapshot, and a full `download` refuses an incremental snapshot (delete it first). The GitHub data of every repo
-that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed addons;
-unchanged addons keep their previous stars, issues and commits until the next full download. The forum
-topics that only unchanged addons link are copied as well. The forum category is still crawled to match
-new addons by title, and packages are hardlinked from earlier snapshots as in any download. A successful
-`upload` then deletes every incremental snapshot older than the newest one, unfinished ones included, keeping the
-newest finished snapshot as the next base; a failed step or upload deletes nothing, so the AI answers of an older
-snapshot are never lost; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids
-in `1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
-without a new Modified date shows up only after the next full download.
+A snapshot left unfinished by a failed run is never a base, so it does not block the next day's run.
+Without a finished earlier snapshot, the incremental download refuses to start.
+
+A download continues a snapshot only in the mode it was started in: `--incremental` refuses a date that
+already holds a full download, such as the monthly snapshot, and a full `download` refuses an incremental
+snapshot (delete it first).
+
+The GitHub data of every repo that only unchanged addons link is copied too, so GitHub is queried only for
+the repos of changed addons; unchanged addons keep their previous stars, issues and commits until the next
+full download. The forum topics that only unchanged addons link are copied as well. The forum category is
+still crawled to match new addons by title, and packages are hardlinked from earlier snapshots as in any
+download. An unchanged addon keeps the previous AnkiWeb page, so a description edited without a new
+Modified date shows up only after the next full download.
+
+The new snapshot records the base date and the changed addon ids in `1-raw/incremental.json`. A download
+deletes nothing: a successful `upload` then deletes every incremental snapshot older than the newest one,
+unfinished ones included, and keeps the newest finished snapshot as the next base. A failed step or upload
+deletes nothing, so the AI answers of an older snapshot are never lost. Full snapshots are never deleted.

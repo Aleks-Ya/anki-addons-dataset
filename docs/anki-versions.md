@@ -57,8 +57,8 @@ reading addon data, such as the MCP server. Columns: `version` (the tag name, e.
 `point_version` (`AnkiVersionCodec.to_point`) and `release_date` (the UTC date of the GitHub release's
 `published_at`, or null). Rows are newest first.
 
-- **DOWNLOAD** makes two requests, each with the ETag reuse of the previous snapshot. It fetches every tag of
-  `ankitects/anki` (`/repos/ankitects/anki/git/matching-refs/tags`, unpaginated) into
+- **DOWNLOAD** makes two requests, each with the ETag reuse of the base snapshot (the newest finished one). It
+  fetches every tag of `ankitects/anki` (`/repos/ankitects/anki/git/matching-refs/tags`, unpaginated) into
   `1-raw/2-github/ankitects/anki/tags.json` (`TagNamesRepoHandler`), and the first page of its releases
   (`/repos/ankitects/anki/releases?per_page=100`) into `releases.json` next to it (`ReleasesRepoHandler`).
 - **REPORT** reads those raw files (`AnkiVersionsCollector.read`). The tags decide the rows: it keeps the stable

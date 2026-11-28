@@ -167,12 +167,3 @@ class WorkingDir:
             if snapshot_date < before and snapshot_date != keep and snapshot_dir.is_incremental():
                 shutil.rmtree(snapshot_dir.get_path())
                 log.info(f"Deleted incremental snapshot {snapshot_date}: superseded by {before}")
-
-    def get_previous_snapshot_dir(self, snapshot_date: SnapshotDate) -> Optional[SnapshotDir]:
-        previous: Optional[SnapshotDir] = None
-        for snapshot_dir in self.list_snapshot_dirs():  # sorted ascending by date
-            if snapshot_dir.snapshot_dir_to_snapshot_date() < snapshot_date:
-                previous = snapshot_dir
-            else:
-                break
-        return previous
