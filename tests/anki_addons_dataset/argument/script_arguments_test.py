@@ -151,6 +151,16 @@ def test_sample_flags(monkeypatch: MonkeyPatch):
     assert arguments.get_sample_snapshots() == 2
 
 
+def test_incremental_is_off_by_default(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download', '-d', '2026-01-01'])
+    assert not ScriptArguments().is_incremental()
+
+
+def test_incremental_flag(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download', '-d', '2026-01-01', '--incremental'])
+    assert ScriptArguments().is_incremental()
+
+
 @pytest.mark.parametrize("value", ['0', '-1', 'x'])
 def test_invalid_sample_size(monkeypatch: MonkeyPatch, value: str):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'parse', '--sample-addons', value])

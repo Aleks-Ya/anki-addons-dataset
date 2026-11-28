@@ -59,7 +59,8 @@ def _run() -> None:
     hf_api: HfApi = HfApi()
     hugging_face_client: HuggingFaceClient = HuggingFaceClient(hf_api, config.huggingface)
     working_dir: WorkingDir = WorkingDir(config.working_dir, config.sample.snapshots)
-    facade: Facade = Facade(working_dir, hugging_face_client, config, page_load_timeout, element_wait_timeout)
+    facade: Facade = Facade(working_dir, hugging_face_client, config, page_load_timeout, element_wait_timeout,
+                            arguments.is_incremental())
     timings: list[tuple[str, float]] = []
     for operation in operations:
         log.info(f"Step '{operation.value}' started")

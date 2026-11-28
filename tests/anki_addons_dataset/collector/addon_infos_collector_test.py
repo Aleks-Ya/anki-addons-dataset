@@ -6,11 +6,12 @@ import pytest
 
 from anki_addons_dataset.collector.addon_infos_collector import AddonInfosCollector
 from anki_addons_dataset.collector.author_resolver import AuthorResolver
+from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonInfo, AddonInfos
 
 
-def __collector(headers: list[AddonHeader], addon_info: AddonInfo,
-                max_addons: Optional[int]) -> tuple[AddonInfosCollector, Mock, Mock, Mock]:
+def __collector(headers: list[AddonHeader], addon_info: AddonInfo, max_addons: Optional[int],
+                seeder: Optional[Mock] = None) -> tuple[AddonInfosCollector, Mock, Mock, Mock]:
     ankiweb_service: Mock = Mock()
     ankiweb_service.get_headers.return_value = headers
     ankiweb_service.get_addon_info.side_effect = lambda header: replace(addon_info, header=header)
@@ -25,7 +26,7 @@ def __collector(headers: list[AddonHeader], addon_info: AddonInfo,
     author_resolver.resolve.side_effect = lambda addon_infos, author_items: addon_infos
     collector: AddonInfosCollector = AddonInfosCollector(
         ankiweb_service, github_enricher, anki_forum_enricher, anki_forum_topic_discoverer, author_resolver,
-        max_addons)
+        max_addons, seeder)
     return collector, ankiweb_service, github_enricher, anki_forum_enricher
 
 
@@ -76,3 +77,17 @@ def test_collect_addons_downloads_one_author_page_per_author(addon_headers: list
     collector.collect_addons()
 
     assert [call.args[0] for call in ankiweb_service.get_author_item_ids.call_args_list] == [10, 40, 50]
+
+
+def test_collect_addons_seeds_the_sampled_headers_before_reading_any_page(addon_headers: list[AddonHeader],
+                                                                         addon_info: AddonInfo):
+    seeder: Mock = Mock(spec=IncrementalSeeder)
+    collector, ankiweb_service, _, _ = __collector(addon_headers, addon_info, 2, seeder)
+    calls: Mock = Mock()
+    calls.attach_mock(seeder.seed, "seed")
+    calls.attach_mock(ankiweb_service.get_addon_info, "get_addon_info")
+
+    collector.collect_addons()
+
+    seeder.seed.assert_called_once_with(addon_headers[:2])
+    assert [name for name, _, _ in calls.mock_calls] == ["seed", "get_addon_info", "get_addon_info"]

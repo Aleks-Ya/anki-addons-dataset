@@ -72,7 +72,7 @@ def test_detect_reads_the_previous_snapshot(working_dir: WorkingDir):
     previous_dir.get_addon_page_dir().mkdir()
     (previous_dir.get_addon_page_dir() / "1188705668.html").write_text("<html></html>")
     (previous_dir.get_addon_page_dir() / "1908235722.html").write_text("<html></html>")
-    ankimon, note_size = AddonsPageParser.parse_addons_page(HtmlStr(__ADDONS_PAGE.read_text()))
+    note_size, ankimon = AddonsPageParser.parse_addons_page(HtmlStr(__ADDONS_PAGE.read_text()))
     current: list[AddonHeader] = [copy.replace(note_size, rating=AddonRating(13)), __other(note_size, 7)]
 
     changed: ChangedAddons = ChangedAddonDetector.detect(previous_dir, current)

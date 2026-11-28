@@ -21,12 +21,14 @@ log: Logger = logging.getLogger(__name__)
 class Facade:
 
     def __init__(self, working_dir: WorkingDir, hugging_face_client: HuggingFaceClient, config: AppConfig,
-                 page_load_timeout: PageLoadTimeout, element_wait_timeout: ElementWaitTimeout):
+                 page_load_timeout: PageLoadTimeout, element_wait_timeout: ElementWaitTimeout,
+                 incremental: bool = False):
         self.__working_dir: WorkingDir = working_dir
         self.__hugging_face_client: HuggingFaceClient = hugging_face_client
         self.__config: AppConfig = config
         self.__page_load_timeout: PageLoadTimeout = page_load_timeout
         self.__element_wait_timeout: ElementWaitTimeout = element_wait_timeout
+        self.__incremental: bool = incremental
         self.__collector_facade: CollectorFacade = CollectorFacade(
             working_dir, config, page_load_timeout, element_wait_timeout)
 
@@ -41,7 +43,7 @@ class Facade:
                 self.__working_dir, self.__hugging_face_client, working_dir_backup)
             working_dir_initializer.initialize_working_dir()
         elif operation == Operation.DOWNLOAD:
-            self.__collector_facade.download_snapshot(snapshot_date)
+            self.__collector_facade.download_snapshot(snapshot_date, self.__incremental)
         elif operation == Operation.SCAN:
             self.__collector_facade.scan_snapshots(snapshot_date)
         elif operation == Operation.AI:

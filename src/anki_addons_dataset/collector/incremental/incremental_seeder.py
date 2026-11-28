@@ -1,0 +1,51 @@
+import json
+import logging
+import shutil
+from logging import Logger
+from pathlib import Path
+
+from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddonDetector, ChangedAddons
+from anki_addons_dataset.common.data_types import AddonHeader, AddonId
+from anki_addons_dataset.common.working_dir import SnapshotDir
+
+log: Logger = logging.getLogger(__name__)
+
+
+class IncrementalSeeder:
+    def __init__(self, previous_snapshot_dir: SnapshotDir, snapshot_dir: SnapshotDir) -> None:
+        self.__previous_snapshot_dir: SnapshotDir = previous_snapshot_dir
+        self.__snapshot_dir: SnapshotDir = snapshot_dir
+
+    def seed(self, headers: list[AddonHeader]) -> ChangedAddons:
+        changed: ChangedAddons = ChangedAddonDetector.detect(self.__previous_snapshot_dir, headers)
+        changed_ids: set[AddonId] = changed.changed_ids()
+        previous_page_dir: Path = self.__previous_snapshot_dir.get_addon_page_dir()
+        addon_pages: list[Path] = [previous_page_dir / f"{header.id}.html"
+                                   for header in headers if header.id not in changed_ids]
+        addon_page_count: int = self.__copy(addon_pages, self.__snapshot_dir.get_addon_page_dir())
+        author_pages: list[Path] = sorted(self.__previous_snapshot_dir.get_author_page_dir().glob("*.html"))
+        author_page_count: int = self.__copy(author_pages, self.__snapshot_dir.get_author_page_dir())
+        self.__write_incremental_file(changed_ids)
+        log.info(f"Incremental download from {self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}: "
+                 f"{len(changed_ids)} of {len(headers)} addons changed "
+                 f"(new {len(changed.new)}, modified {len(changed.modified)}), "
+                 f"copied {addon_page_count} addon pages and {author_page_count} author pages")
+        return changed
+
+    @staticmethod
+    def __copy(files: list[Path], dest_dir: Path) -> int:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        copied_count: int = 0
+        for file in files:
+            dest_file: Path = dest_dir / file.name
+            if not dest_file.exists():
+                shutil.copy2(file, dest_file)
+                copied_count += 1
+        return copied_count
+
+    def __write_incremental_file(self, changed_ids: set[AddonId]) -> None:
+        content: dict[str, object] = {
+            "base": self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date().isoformat(),
+            "changed": sorted(changed_ids),
+        }
+        self.__snapshot_dir.get_incremental_file().write_text(json.dumps(content, indent=2))
