@@ -18,7 +18,7 @@ The date must name a snapshot that was already downloaded, otherwise the step fa
 
 Inside `all`, `-d` is the date `download` scrapes. The `scan`, `ai`, `parse` and `report` steps of `all` still
 process every snapshot. They take the date only when they are named explicitly, as in
-`download parse report -d 2026-01-01`.
+`download parse report -d 2026-01-01`. Inside `daily` the date, today by default, reaches all of them.
 
 There are three ways to run it, depending on which version you need, plus a sampled run for
 testing a change quickly:
@@ -93,18 +93,18 @@ pages are copied from the previous snapshot.
 
 ```bash
 uv run anki-addons-dataset download -d $(date +%F) --incremental
-uv run anki-addons-dataset daily   # the whole daily update: info download --incremental scan ai parse report bundle upload
+uv run anki-addons-dataset daily   # info download --incremental scan ai parse report bundle upload
 ```
 
 `daily` defaults `-d` to today and passes it to `scan`, `ai`, `parse` and `report`, so they process only
 today's snapshot. README-DEV.md has a systemd schedule for it.
 
 The previous snapshot must exist and its `download` must have finished. The GitHub data of every repo
-that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed
-addons; unchanged addons keep their previous stars, issues and commits until the next full download.
-The forum topics that only unchanged addons link are copied as well. The forum category is still
-crawled to match new addons by title, and packages are hardlinked from earlier snapshots as in any
-download. After a successful download, the incremental snapshots older than its base are deleted, so at
-most two stay on disk; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids in
-`1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
+that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed addons;
+unchanged addons keep their previous stars, issues and commits until the next full download. The forum
+topics that only unchanged addons link are copied as well. The forum category is still crawled to match
+new addons by title, and packages are hardlinked from earlier snapshots as in any download. After a
+successful download, the incremental snapshots older than its base are deleted, so at most two stay on
+disk; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids
+in `1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
 without a new Modified date shows up only after the next full download.

@@ -85,7 +85,7 @@ pipeline order:
 ```bash
 anki-addons-dataset init download -d 2026-01-01 scan ai parse
 anki-addons-dataset all -d 2026-01-01          # equivalent to: info init download scan ai parse report bundle upload
-anki-addons-dataset daily                      # info download --incremental scan ai parse report bundle upload, for today
+anki-addons-dataset daily                      # today's incremental update, see Daily schedule below
 anki-addons-dataset parse report               # run only the given steps
 anki-addons-dataset info                       # just print version and configuration
 ```
@@ -98,7 +98,9 @@ Snapshot dates, ways to run a release or the working source, and sample runs: [d
 snapshot to `history/`. Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
 snapshots included, into `backups/`. Both runs need a running `clamd`. 11:00 UTC is outside DeepSeek's peak hours
 (01:00-04:00 and 06:00-10:00 UTC on weekdays), when the `ai` step fails. systemd user services often lack
-`~/.local/bin` on their `PATH`: write the full path that `command -v anki-addons-dataset` prints.
+`~/.local/bin` on their `PATH`: write the full path that `command -v anki-addons-dataset` prints. The
+[visualization Space](docs/huggingface.md#huggingface-spaces) reads the dataset only on startup: restart it after
+a daily upload to show the new data.
 
 `~/.config/systemd/user/anki-addons-daily.service` and `anki-addons-daily.timer`:
 ```ini
