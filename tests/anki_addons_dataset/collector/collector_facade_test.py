@@ -487,7 +487,7 @@ def test_incremental_download_skips_and_then_deletes_an_unfinished_snapshot(
     assert collect.call_args.args[2].get_path().name == "2025-01-01"
     assert json.loads(working_dir.get_snapshot_dir(snapshot_date).get_incremental_file().read_text()) == {
         "base": "2025-01-01"}
-    assert __history(working_dir) == ["2025-01-01", "2025-01-25"]
+    assert __history(working_dir) == ["2025-01-01", "2025-01-20", "2025-01-25"]
 
 
 def __finished_previous_snapshot(working_dir: WorkingDir) -> None:
@@ -565,23 +565,37 @@ def __prunable_history(working_dir: WorkingDir) -> None:
         RawMetadataCollector(incremental).set_finish_datetime(datetime(2025, 1, day, 12))
 
 
-def test_download_snapshot_prunes_the_incremental_snapshots_before_its_base(
-        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
-        addon_infos: AddonInfos):
+def test_download_deletes_no_snapshot(collector_facade: CollectorFacade, working_dir: WorkingDir,
+                                      snapshot_date: SnapshotDate, addon_infos: AddonInfos):
     __prunable_history(working_dir)
 
     __download(collector_facade, snapshot_date, addon_infos, True)
 
+    assert __history(working_dir) == ["2025-01-01", "2025-01-10", "2025-01-20", "2025-01-25"]
+
+
+def test_prune_deletes_every_incremental_snapshot_older_than_a_finished_latest(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate):
+    __prunable_history(working_dir)
+    latest: SnapshotDir = __started_incremental_snapshot(working_dir, snapshot_date)
+    RawMetadataCollector(latest).set_finish_datetime(datetime(2025, 1, 25, 12))
+
+    collector_facade.prune_incremental_snapshots()
+
+    assert __history(working_dir) == ["2025-01-01", "2025-01-25"]
+
+
+def test_prune_keeps_the_newest_finished_snapshot_when_the_latest_is_unfinished(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate):
+    __prunable_history(working_dir)
+    __started_incremental_snapshot(working_dir, snapshot_date)
+
+    collector_facade.prune_incremental_snapshots()
+
     assert __history(working_dir) == ["2025-01-01", "2025-01-20", "2025-01-25"]
 
 
-def test_failed_download_prunes_nothing(collector_facade: CollectorFacade, working_dir: WorkingDir,
-                                        snapshot_date: SnapshotDate):
-    __prunable_history(working_dir)
+def test_prune_without_snapshots_does_nothing(collector_facade: CollectorFacade, working_dir: WorkingDir):
+    collector_facade.prune_incremental_snapshots()
 
-    with patch(__COLLECT, side_effect=RuntimeError("boom")), \
-            patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
-            pytest.raises(RuntimeError, match="boom"):
-        collector_facade.download_snapshot(snapshot_date, True)
-
-    assert __history(working_dir) == ["2025-01-01", "2025-01-10", "2025-01-20", "2025-01-25"]
+    assert __history(working_dir) == []

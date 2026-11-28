@@ -147,6 +147,15 @@ def test_prune_incremental_snapshots_keeps_the_base_and_deletes_newer_leftovers(
         "2025-01-01", "2025-01-03"]
 
 
+def test_prune_incremental_snapshots_without_a_snapshot_to_keep(working_dir: WorkingDir):
+    __snapshot(working_dir, "2025-01-01", True)
+    __snapshot(working_dir, "2025-01-02", True)
+
+    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 2)), None)
+
+    assert [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()] == ["2025-01-02"]
+
+
 def test_prune_incremental_snapshots_keeps_full_snapshots(working_dir: WorkingDir):
     __snapshot(working_dir, "2025-01-01", False)
     __snapshot(working_dir, "2025-01-02", False)

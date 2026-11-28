@@ -161,7 +161,7 @@ class WorkingDir:
             return None
         return snapshot_dirs[len(snapshot_dirs) - 1]
 
-    def prune_incremental_snapshots(self, before: SnapshotDate, keep: SnapshotDate) -> None:
+    def prune_incremental_snapshots(self, before: SnapshotDate, keep: Optional[SnapshotDate]) -> None:
         for snapshot_dir in self.list_snapshot_dirs():
             snapshot_date: SnapshotDate = snapshot_dir.snapshot_dir_to_snapshot_date()
             if snapshot_date < before and snapshot_date != keep and snapshot_dir.is_incremental():

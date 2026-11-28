@@ -69,5 +69,6 @@ class Facade:
             else:
                 self.__hugging_face_client.publish_release(
                     DATASET_VERSION, latest_snapshot_dir.snapshot_dir_to_snapshot_date())
+            self.__collector_facade.prune_incremental_snapshots()
         else:
             raise ValueError(f"Unsupported operation: {operation}")

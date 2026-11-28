@@ -76,7 +76,7 @@ class CollectorFacade:
             raise ValueError("Snapshot date is required")
         snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date)
         self.__check_mode(snapshot_dir, incremental)
-        prev_snapshot_dir: Optional[SnapshotDir] = self.__base_snapshot_dir(snapshot_date)
+        prev_snapshot_dir: Optional[SnapshotDir] = self.__newest_finished_snapshot_dir(snapshot_date)
         seeder: Optional[IncrementalSeeder] = self.__seeder(prev_snapshot_dir, snapshot_dir) if incremental else None
         snapshot_dir.create()
         if seeder is not None:
@@ -94,15 +94,21 @@ class CollectorFacade:
         SampleCollector(snapshot_dir).set_addons(self.__config.sample.addons)
         if not raw_metadata_collector.read_metadata().finish_timestamp:
             raw_metadata_collector.set_finish_datetime(datetime.now().replace(microsecond=0))
-        if prev_snapshot_dir is not None:
-            self.__working_dir.prune_incremental_snapshots(
-                snapshot_date, prev_snapshot_dir.snapshot_dir_to_snapshot_date())
         log.info(f"===== Downloaded snapshot for {snapshot_date} =====\n")
 
-    def __base_snapshot_dir(self, snapshot_date: SnapshotDate) -> Optional[SnapshotDir]:
+    def prune_incremental_snapshots(self) -> None:
+        latest_snapshot_dir: Optional[SnapshotDir] = self.__working_dir.get_latest_snapshot_dir()
+        if latest_snapshot_dir is None:
+            return
+        keep: Optional[SnapshotDir] = self.__newest_finished_snapshot_dir(None)
+        self.__working_dir.prune_incremental_snapshots(
+            latest_snapshot_dir.snapshot_dir_to_snapshot_date(),
+            keep.snapshot_dir_to_snapshot_date() if keep is not None else None)
+
+    def __newest_finished_snapshot_dir(self, before: Optional[SnapshotDate]) -> Optional[SnapshotDir]:
         finished: list[SnapshotDir] = [
             snapshot_dir for snapshot_dir in self.__working_dir.list_snapshot_dirs()
-            if snapshot_dir.snapshot_dir_to_snapshot_date() < snapshot_date
+            if (before is None or snapshot_dir.snapshot_dir_to_snapshot_date() < before)
             and RawMetadataCollector(snapshot_dir).read_metadata().finish_timestamp is not None]
         return finished[-1] if finished else None
 
