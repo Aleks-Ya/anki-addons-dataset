@@ -16,7 +16,7 @@ class AddonPageDownloader:
                  offline: bool) -> None:
         self.__addon_page_parser: AddonPageParser = addon_page_parser
         self.__page_downloader: PageDownloader = page_downloader
-        self.__raw_dir: Path = snapshot_dir.get_raw_dir() / "1-anki-web"
+        self.__addon_page_dir: Path = snapshot_dir.get_addon_page_dir()
         self.__stage_dir: Path = snapshot_dir.get_stage_dir() / "1-anki-web"
         self.__offline: bool = offline
 
@@ -31,7 +31,7 @@ class AddonPageDownloader:
             raise RuntimeError(f"Cannot get addon info: {addon_header.id}") from e
 
     def __load_addon_page(self, addon_id: AddonId) -> HtmlStr:
-        raw_file: Path = self.__raw_dir / "addon" / f"{addon_id}.html"
+        raw_file: Path = self.__addon_page_dir / f"{addon_id}.html"
         if raw_file.exists() and raw_file.stat().st_size == 0:
             raw_file.unlink()
             log.info(f"Removed empty file: {raw_file}")

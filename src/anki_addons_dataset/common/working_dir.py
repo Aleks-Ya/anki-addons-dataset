@@ -40,6 +40,12 @@ class SnapshotDir:
     def get_final_dir(self) -> Path:
         return self.__snapshot_dir / "3-final"
 
+    def get_addons_page_file(self) -> Path:
+        return self.get_raw_dir() / "1-anki-web" / "addons_page.html"
+
+    def get_addon_page_dir(self) -> Path:
+        return self.get_raw_dir() / "1-anki-web" / "addon"
+
     def get_ai_cache_file(self) -> Path:
         return self.get_raw_dir() / "4-ai" / "ai-cache.jsonl"
 
