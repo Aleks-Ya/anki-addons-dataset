@@ -39,6 +39,12 @@ class GithubEnricher(Enricher):
         return AddonInfos([self.__enrich(addon_info, self.__github_infos[addon_info.header.id])
                            for addon_info in addon_infos])
 
+    def linked_repos(self, addon_info: AddonInfo) -> list[GithubRepo]:
+        decided: Optional[tuple[GithubRepo, GithubRepoSource]] = self.__github_repo_selector.decided_repo(addon_info)
+        if decided is not None:
+            return [decided[0]]
+        return self.__github_repo_selector.candidate_repos(addon_info.page.github_links)
+
     def _download(self, addon_info: AddonInfo) -> None:
         github_info: Optional[GithubInfo] = self.__select(addon_info)
         with self.__lock:
@@ -51,8 +57,7 @@ class GithubEnricher(Enricher):
             return copy.replace(self.__fetch(decided_repo), repo_source=repo_source)
         # Fetching first lets DOWNLOAD fill the raw cache; a repo without data (404, or never downloaded
         # into an old snapshot) would only show the AI an empty candidate.
-        fetched: list[GithubInfo] = [self.__fetch(repo) for repo in
-                                     self.__github_repo_selector.candidate_repos(addon_info.page.github_links)]
+        fetched: list[GithubInfo] = [self.__fetch(repo) for repo in self.linked_repos(addon_info)]
         candidates: list[GithubInfo] = [candidate for candidate in fetched
                                         if self.__github_service.has_repo_data(candidate.github_repo)]
         return self.__github_repo_selector.select(addon_info, candidates)

@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Optional
 import logging
 from logging import Logger
 from unittest.mock import Mock
@@ -280,3 +281,31 @@ def test_enrich_without_a_usable_repo_leaves_no_github(snapshot_dir: SnapshotDir
     github_enricher.wait_download_finish()
 
     assert github_enricher.enrich(AddonInfos([addon_info]))[0].github is None
+
+
+def __linked_addon_info(github_urls: list[str], contact_author_url: Optional[str] = None) -> AddonInfo:
+    page_links: list[PageLink] = [PageLink(URL(contact_author_url), PageLinkSection.CONTACT_AUTHOR)] \
+        if contact_author_url else []
+    return AddonInfo(
+        AddonHeader(AddonId(1), AddonTitle("My Addon"), URL("https://ankiweb.net/shared/info/1"), AddonRating(0),
+                    UpdateDate(date(2026, 1, 1)), AnkiVersion("25.09")),
+        AddonPage(HtmlStr(""), 0, 0, [], page_links,
+                  github_links=UrlParser.find_github_links([URL(url) for url in github_urls])), None, None)
+
+
+def test_linked_repos_are_the_candidate_repos(github_enricher: GithubEnricher):
+    addon_info: AddonInfo = __linked_addon_info(
+        ["https://github.com/kerrickstaley/genanki", "https://github.com/author/my-addon",
+         "https://github.com/author/my-addon/issues"])
+
+    assert github_enricher.linked_repos(addon_info) == [
+        GithubRepo(GithubUserName("kerrickstaley"), GithubRepoName("genanki")),
+        GithubRepo(GithubUserName("author"), GithubRepoName("my-addon"))]
+
+
+def test_linked_repos_are_the_contact_author_repo_alone(github_enricher: GithubEnricher):
+    addon_info: AddonInfo = __linked_addon_info(["https://github.com/kerrickstaley/genanki"],
+                                                "https://github.com/author/my-addon")
+
+    assert github_enricher.linked_repos(addon_info) == [GithubRepo(GithubUserName("author"),
+                                                                   GithubRepoName("my-addon"))]

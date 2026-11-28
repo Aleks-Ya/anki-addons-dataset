@@ -8,7 +8,8 @@ import pytest
 from anki_addons_dataset.collector.ankiweb.addons_page_parser import AddonsPageParser
 from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddons
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
-from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonRating, HtmlStr, SnapshotDate
+from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonRating, HtmlStr, SnapshotDate, \
+    GithubRepo, GithubRepoName, GithubUserName
 from anki_addons_dataset.common.working_dir import SnapshotDir, WorkingDir
 
 __ADDONS_PAGE: Path = Path(__file__).parent.parent / "ankiweb" / "addons_page.html"
@@ -68,3 +69,32 @@ def test_seed_without_previous_author_pages(previous_dir: SnapshotDir, current_d
     IncrementalSeeder(previous_dir, current_dir).seed(headers)
 
     assert list(current_dir.get_author_page_dir().iterdir()) == []
+
+
+def __github_repo(user: str, name: str) -> GithubRepo:
+    return GithubRepo(GithubUserName(user), GithubRepoName(name))
+
+
+def __write(snapshot_dir: SnapshotDir, relative_path: str, content: str) -> None:
+    file: Path = snapshot_dir.get_github_dir() / relative_path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(content)
+
+
+def test_seed_github_copies_the_repos_only_unchanged_addons_link(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    __write(previous_dir, "a/one/info.json", "previous info")
+    __write(previous_dir, "a/one/info.etag", "etag")
+    __write(previous_dir, "a/one/readme.json", "previous readme")
+    __write(previous_dir, "b/two/NOT_FOUND_404", "")
+    __write(previous_dir, "c/shared/info.json", "previous shared")
+    __write(previous_dir, "ankitects/anki/tags.json", "previous tags")
+    __write(current_dir, "a/one/readme.json", "current readme")
+    unchanged: set[GithubRepo] = {__github_repo("a", "one"), __github_repo("b", "two"), __github_repo("c", "shared"),
+                                  __github_repo("ankitects", "anki"), __github_repo("d", "missing")}
+
+    IncrementalSeeder(previous_dir, current_dir).seed_github(unchanged, {__github_repo("c", "shared")})
+
+    github_dir: Path = current_dir.get_github_dir()
+    assert sorted(file.relative_to(github_dir).as_posix() for file in github_dir.rglob("*") if file.is_file()) == [
+        "a/one/info.etag", "a/one/info.json", "a/one/readme.json", "b/two/NOT_FOUND_404"]
+    assert (github_dir / "a/one/readme.json").read_text() == "current readme"
