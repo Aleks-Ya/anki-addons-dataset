@@ -34,7 +34,7 @@ class WorkingDirBackup:
         log.info("Backed up existing working dir content")
 
     def __preserved_entries(self) -> set[Path]:
-        preserved: set[Path] = {self.__working_dir.get_backups_dir()}
+        preserved: set[Path] = {self.__working_dir.get_backups_dir(), self.__working_dir.get_lock_file()}
         log_entry: Optional[Path] = self.__active_log_entry()
         if log_entry:
             preserved.add(log_entry)

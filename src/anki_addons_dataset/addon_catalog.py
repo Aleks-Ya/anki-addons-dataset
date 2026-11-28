@@ -1,6 +1,7 @@
 import logging
 import sys
 import time
+from contextlib import nullcontext
 from datetime import datetime
 from logging import Logger
 from pathlib import Path
@@ -12,6 +13,7 @@ from anki_addons_dataset.argument.script_arguments import ScriptArguments, Opera
 from anki_addons_dataset.common.data_types import SnapshotDate, ReportDate, PageLoadTimeout, ElementWaitTimeout
 from anki_addons_dataset.common.duration import format_duration
 from anki_addons_dataset.common.log import Log
+from anki_addons_dataset.common.run_lock import RunLock
 from anki_addons_dataset.common.working_dir import WorkingDir
 from anki_addons_dataset.config.app_config import AppConfig, ConfigLoader
 from anki_addons_dataset.facade.facade import Facade
@@ -62,15 +64,16 @@ def _run() -> None:
     facade: Facade = Facade(working_dir, hugging_face_client, config, page_load_timeout, element_wait_timeout,
                             arguments.is_incremental())
     timings: list[tuple[str, float]] = []
-    for operation in operations:
-        log.info(f"Step '{operation.value}' started")
-        start: float = time.perf_counter()
-        step_snapshot_date: Optional[SnapshotDate] = _step_snapshot_date(arguments, operation, snapshot_date) \
-            if operation in (Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT) else snapshot_date
-        facade.process(operation, step_snapshot_date, report_date)
-        elapsed: float = time.perf_counter() - start
-        timings.append((operation.value, elapsed))
-        log.info(f"Step '{operation.value}' completed in {format_duration(elapsed)}")
+    with RunLock(working_dir.get_lock_file()) if any(op != Operation.INFO for op in operations) else nullcontext():
+        for operation in operations:
+            log.info(f"Step '{operation.value}' started")
+            start: float = time.perf_counter()
+            step_snapshot_date: Optional[SnapshotDate] = _step_snapshot_date(arguments, operation, snapshot_date) \
+                if operation in (Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT) else snapshot_date
+            facade.process(operation, step_snapshot_date, report_date)
+            elapsed: float = time.perf_counter() - start
+            timings.append((operation.value, elapsed))
+            log.info(f"Step '{operation.value}' completed in {format_duration(elapsed)}")
 
     total: float = sum(elapsed for _, elapsed in timings)
     log.info("===== Execution time =====")
