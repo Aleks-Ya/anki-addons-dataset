@@ -114,3 +114,33 @@ def test_is_incremental(working_dir: WorkingDir, snapshot_date: SnapshotDate):
     snapshot_dir.get_incremental_file().write_text('{"base": "2025-01-01", "changed": []}')
 
     assert snapshot_dir.is_incremental()
+
+
+def __snapshot(working_dir: WorkingDir, day: str, incremental: bool) -> SnapshotDir:
+    snapshot_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat(day))).create()
+    if incremental:
+        snapshot_dir.get_incremental_file().write_text('{"base": "2025-01-01", "changed": []}')
+    return snapshot_dir
+
+
+def test_prune_incremental_snapshots_deletes_only_older_incremental_ones(working_dir: WorkingDir):
+    __snapshot(working_dir, "2025-01-01", False)
+    __snapshot(working_dir, "2025-01-02", True)
+    __snapshot(working_dir, "2025-01-03", True)
+    __snapshot(working_dir, "2025-01-04", False)
+    __snapshot(working_dir, "2025-01-05", True)
+
+    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 4)))
+
+    assert [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()] == [
+        "2025-01-01", "2025-01-04", "2025-01-05"]
+
+
+def test_prune_incremental_snapshots_keeps_full_snapshots(working_dir: WorkingDir):
+    __snapshot(working_dir, "2025-01-01", False)
+    __snapshot(working_dir, "2025-01-02", False)
+
+    working_dir.prune_incremental_snapshots(SnapshotDate(date(2025, 1, 3)))
+
+    assert [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()] == [
+        "2025-01-01", "2025-01-02"]

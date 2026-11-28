@@ -91,6 +91,8 @@ class CollectorFacade:
         SampleCollector(snapshot_dir).set_addons(self.__config.sample.addons)
         if not raw_metadata_collector.read_metadata().finish_timestamp:
             raw_metadata_collector.set_finish_datetime(datetime.now().replace(microsecond=0))
+        if prev_snapshot_dir is not None:
+            self.__working_dir.prune_incremental_snapshots(prev_snapshot_dir.snapshot_dir_to_snapshot_date())
         log.info(f"===== Downloaded snapshot for {snapshot_date} =====\n")
 
     @staticmethod
