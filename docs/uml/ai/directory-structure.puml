@@ -1,0 +1,134 @@
+@startuml
+
+title Directory Structure (by AI)
+
+skinparam linetype ortho
+skinparam ArrowColor red
+left to right direction
+
+cloud AnkiWeb
+cloud GitHub
+cloud "Anki Forum" as forum
+cloud "AI provider" as aiProvider
+node "ClamAV (clamd)" as clamd
+
+folder "~" as home {
+    file ".anki-addons-dataset.yaml" as configFile <<config, optional>>
+    file ".github/token.txt" as githubToken <<default>>
+    file ".config/anki-addons-dataset/deepseek-api-key.txt" as aiKey <<default>>
+
+    folder "anki-addons-dataset" as workingDir <<working dir>> {
+        file "run.lock" as runLock
+        folder "logs" as logs {
+            file "anki-addons-dataset-YYYY-MM-DD-HHMMSS.log" as logFile
+        }
+        folder "backups" as backups {
+            folder "YYYYmmdd-HHMMSS" as backup
+        }
+
+        folder "history" as history {
+            folder "YYYY-MM-DD" as snapshot <<Snapshot>> {
+                folder "1-raw" as raw <<durable cache>> {
+                    folder "1-anki-web" as rawAnkiWeb {
+                        file "addons_page.html" as addonsPage
+                        folder "addon" as addonPages {
+                            file "{addon id}.html" as addonPage
+                        }
+                        folder "by-author" as authorPages {
+                            file "{addon id}.html" as authorPage
+                        }
+                    }
+                    folder "2-github" as rawGithub {
+                        folder "{user}/{repo}" as rawRepo {
+                            file "*.json, *.etag, NOT_FOUND_404" as rawRepoFiles
+                        }
+                    }
+                    folder "3-forum" as rawForum {
+                        file "category/11.json" as forumCategory
+                        folder "topic" as forumTopics {
+                            file "{topic id}.json" as forumTopic
+                        }
+                    }
+                    folder "4-ai" as rawAi {
+                        file "ai-cache.jsonl" as aiCache
+                    }
+                    folder "5-package" as rawPackage <<not in raw.zip>> {
+                        folder "{addon id}" as rawPackageAddon {
+                            file "{min point version}-{updated}-{sha256}.ankiaddon" as rawPackageFile
+                        }
+                    }
+                    folder "6-scan" as rawScan {
+                        file "scan-cache.jsonl" as scanCache
+                    }
+                    file "raw-metadata.json" as rawMetadata
+                    file "package-list.json" as packageList
+                    file "sample.json" as sampleFile <<sampled runs>>
+                    file "incremental.json" as incrementalFile <<incremental snapshots>>
+                }
+                folder "2-stage" as stage <<wiped by DOWNLOAD and PARSE>> {
+                    folder "1-anki-web" as stageAnkiWeb
+                    folder "2-github" as stageGithub
+                    folder "3-enricher" as stageEnricher
+                    folder "4-overrider" as stageOverrider {
+                        file "overrides.yaml" as overrides
+                    }
+                }
+                file "addon-infos.json" as addonInfosDump <<PARSE dump, not bundled>>
+                folder "3-final" as final <<wiped by REPORT>> {
+                    folder "parquet" as finalParquet
+                    folder "xlsx" as finalXlsx
+                }
+                file "metadata.json" as snapshotMetadata
+            }
+        }
+
+        folder "bundle" as bundle <<rebuilt by BUNDLE>> {
+            file "README.md" as datasetCard
+            folder "history" as bundleHistory <<full snapshots only>> {
+                folder "YYYY-MM-DD" as bundleSnapshot {
+                    file "raw.zip" as rawZip
+                    file "stage.zip" as stageZip
+                    folder "parquet" as bundleParquet
+                    folder "xlsx" as bundleXlsx
+                    file "metadata.json" as bundleMetadata
+                }
+            }
+            folder "latest" as bundleLatest <<the newest snapshot>> {
+                folder "parquet" as latestParquet
+                folder "xlsx" as latestXlsx
+                file "metadata.json" as latestMetadata
+            }
+            folder "packages" as bundlePackages {
+                folder "{addon id}" as bundlePackageAddon {
+                    file "{min point version}-{updated}-{sha256}.ankiaddon" as bundlePackageFile
+                }
+            }
+        }
+    }
+}
+
+cloud HuggingFace {
+    artifact "Ya-Alex/anki-addons" as dataset <<Dataset>>
+}
+
+AnkiWeb --> rawAnkiWeb : DOWNLOAD
+AnkiWeb --> rawPackage : DOWNLOAD
+GitHub --> rawGithub : DOWNLOAD
+forum --> rawForum : DOWNLOAD
+aiProvider --> rawAi : AI
+clamd --> rawScan : SCAN
+
+raw --> stage : PARSE
+raw --> addonInfosDump : PARSE
+addonInfosDump --> final : REPORT
+
+raw --> rawZip : BUNDLE
+stage --> stageZip : BUNDLE
+final --> bundleSnapshot : BUNDLE
+final --> bundleLatest : BUNDLE
+rawPackage --> bundlePackages : BUNDLE (hardlink)
+
+bundle --> dataset : UPLOAD
+dataset --> history : INIT (restore)
+
+@enduml
