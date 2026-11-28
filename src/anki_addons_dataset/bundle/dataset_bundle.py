@@ -31,6 +31,9 @@ class DatasetBundle:
         bundle_history_dir.mkdir(parents=True, exist_ok=True)
         for snapshot_dir in self.__working_dir.list_sampled_snapshot_dirs():
             snapshot_date: SnapshotDate = snapshot_dir.snapshot_dir_to_snapshot_date()
+            if snapshot_dir.is_incremental():
+                log.info(f"Skipping incremental snapshot {snapshot_date}: published only as latest/")
+                continue
             base_name: str = f"{snapshot_date}"
             output_dir: Path = bundle_history_dir / base_name
             self.__create_zip(snapshot_dir.get_raw_dir(), output_dir, "raw", snapshot_dir.get_package_dir())

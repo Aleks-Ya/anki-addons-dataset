@@ -62,7 +62,12 @@ class Facade:
                 raise ValueError("No snapshots found")
             self.__hugging_face_client.upload_dataset(bundle_dir)
             self.__hugging_face_client.prune_orphans(bundle_dir)
-            self.__hugging_face_client.publish_release(
-                DATASET_VERSION, latest_snapshot_dir.snapshot_dir_to_snapshot_date())
+            if latest_snapshot_dir.is_incremental():
+                log.info(f"No release tag for the incremental snapshot "
+                         f"{latest_snapshot_dir.snapshot_dir_to_snapshot_date()}: it is a daily update of latest/")
+                self.__hugging_face_client.move_major_branch(DATASET_VERSION)
+            else:
+                self.__hugging_face_client.publish_release(
+                    DATASET_VERSION, latest_snapshot_dir.snapshot_dir_to_snapshot_date())
         else:
             raise ValueError(f"Unsupported operation: {operation}")

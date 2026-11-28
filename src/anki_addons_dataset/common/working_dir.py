@@ -58,6 +58,9 @@ class SnapshotDir:
     def get_incremental_file(self) -> Path:
         return self.get_raw_dir() / "incremental.json"
 
+    def is_incremental(self) -> bool:
+        return self.get_incremental_file().exists()
+
     def get_ai_cache_file(self) -> Path:
         return self.get_raw_dir() / "4-ai" / "ai-cache.jsonl"
 

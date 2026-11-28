@@ -123,6 +123,19 @@ def test_publish_release_adds_a_suffix_when_the_tag_exists():
     assert api.create_tag.call_args.kwargs["tag"] == "v1.3-2026-11-01-3"
 
 
+def test_move_major_branch_moves_the_branch_without_a_tag():
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_refs.return_value = __refs(["main", "v2"], ["v2.0-2026-11-01"])
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.move_major_branch(DatasetVersion("2.0"))
+
+    api.create_tag.assert_not_called()
+    api.delete_branch.assert_called_once_with("Ya-Alex/anki-addons", repo_type="dataset", branch="v2")
+    api.create_branch.assert_called_once_with(
+        "Ya-Alex/anki-addons", repo_type="dataset", branch="v2", revision="main-sha")
+
+
 def test_prune_orphans_deletes_only_files_absent_locally(tmp_path: Path):
     __build_bundle(tmp_path)
     api: HfApi = Mock(spec=HfApi)

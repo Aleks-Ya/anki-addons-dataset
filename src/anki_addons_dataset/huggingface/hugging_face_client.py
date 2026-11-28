@@ -49,11 +49,22 @@ class HuggingFaceClient:
 
     def publish_release(self, dataset_version: DatasetVersion, snapshot_date: SnapshotDate) -> None:
         refs: GitRefs = self.__api.list_repo_refs(self.__repo_id, repo_type="dataset")
-        head: str = next(branch.target_commit for branch in refs.branches if branch.name == "main")
+        head: str = self.__main_head(refs)
         tag: str = self.__release_tag(dataset_version, snapshot_date, {t.name for t in refs.tags})
         self.__api.create_tag(self.__repo_id, repo_type="dataset", tag=tag, revision=head,
                               tag_message=f"Dataset {dataset_version}, snapshot {snapshot_date.isoformat()}")
         log.info(f"Created release tag: {tag}")
+        self.__point_major_branch(refs, head, dataset_version)
+
+    def move_major_branch(self, dataset_version: DatasetVersion) -> None:
+        refs: GitRefs = self.__api.list_repo_refs(self.__repo_id, repo_type="dataset")
+        self.__point_major_branch(refs, self.__main_head(refs), dataset_version)
+
+    @staticmethod
+    def __main_head(refs: GitRefs) -> str:
+        return next(branch.target_commit for branch in refs.branches if branch.name == "main")
+
+    def __point_major_branch(self, refs: GitRefs, head: str, dataset_version: DatasetVersion) -> None:
         major_branch: str = f"v{dataset_version.split('.')[0]}"
         if any(branch.name == major_branch for branch in refs.branches):
             self.__api.delete_branch(self.__repo_id, repo_type="dataset", branch=major_branch)

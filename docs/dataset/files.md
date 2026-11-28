@@ -3,11 +3,11 @@
 The layout of the [HuggingFace dataset](https://huggingface.co/datasets/Ya-Alex/anki-addons).
 
 ```
-latest/                     the newest snapshot
+latest/                     the newest data, updated daily; may be newer than the newest history/ snapshot
     parquet/{table}.parquet
     xlsx/{table}.xlsx
     metadata.json
-history/YYYY-MM-DD/         every snapshot, the same layout plus:
+history/YYYY-MM-DD/         one full snapshot per month, the same layout plus:
     raw.zip                 the collected source data: AnkiWeb pages, GitHub and Anki Forum API responses, AI answers
     stage.zip               intermediate data, including the manual corrections in 4-overrider/overrides.yaml
 packages/{addon-id}/        the .ankiaddon files, each version once (package-list.json in raw.zip lists a snapshot's)

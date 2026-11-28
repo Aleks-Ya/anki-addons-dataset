@@ -25,7 +25,8 @@ configs:
 
 Information about the 3,000+ addons of the [Anki flashcard program](https://apps.ankiweb.net) listed in the
 [Addon Catalog](https://ankiweb.net/shared/addons), enriched with data from [GitHub](https://github.com) and the
-[Anki Forum](https://forums.ankiweb.net). A new snapshot is usually published once a month.
+[Anki Forum](https://forums.ankiweb.net). `latest/` is updated daily, and a full snapshot is added to `history/`
+once a month.
 
 - Browse it: [HuggingFace Spaces app](https://huggingface.co/spaces/Ya-Alex/anki-addons)
 - Questions, feedback, bugs: [support topic at Anki Forum](https://forums.ankiweb.net/t/anki-addons-dataset-a-detailed-list-of-addons/63090)
@@ -50,9 +51,9 @@ an additive one. Pick the revision that fits:
 
 | Revision                   | Gets                                                      |
 |----------------------------|-----------------------------------------------------------|
-| `v2` (branch)              | every new snapshot, never a breaking change (recommended) |
-| `main`                     | every new snapshot and every change, including breaking   |
-| `v2.0-2026-11-01` (tag)    | never changes, for reproducible results                   |
+| `v2` (branch)              | every daily update, never a breaking change (recommended) |
+| `main`                     | every daily update and every change, including breaking   |
+| `v2.0-2026-11-01` (tag)    | a monthly snapshot that never changes, for reproducible results |
 
 See [versioning](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/versioning.md) and the
 [changelog](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/changelog.md).

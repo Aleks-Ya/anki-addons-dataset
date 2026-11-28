@@ -105,3 +105,12 @@ def test_sampling_does_not_hide_history_from_the_previous_snapshot_lookup(workin
 def test_get_sample_file(working_dir_path: Path):
     snapshot_dir: SnapshotDir = SnapshotDir(working_dir_path / "history" / "2025-01-01")
     assert snapshot_dir.get_sample_file() == snapshot_dir.get_raw_dir() / "sample.json"
+
+
+def test_is_incremental(working_dir: WorkingDir, snapshot_date: SnapshotDate):
+    snapshot_dir: SnapshotDir = working_dir.get_snapshot_dir(snapshot_date).create()
+    assert not snapshot_dir.is_incremental()
+
+    snapshot_dir.get_incremental_file().write_text('{"base": "2025-01-01", "changed": []}')
+
+    assert snapshot_dir.is_incremental()
