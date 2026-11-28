@@ -106,8 +106,9 @@ monthly snapshot, and a full `download` refuses an incremental snapshot (delete 
 that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed addons;
 unchanged addons keep their previous stars, issues and commits until the next full download. The forum
 topics that only unchanged addons link are copied as well. The forum category is still crawled to match
-new addons by title, and packages are hardlinked from earlier snapshots as in any download. After a
-successful download, every older incremental snapshot except its base is deleted, unfinished ones included, so at
-most two stay on disk; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids
+new addons by title, and packages are hardlinked from earlier snapshots as in any download. A successful
+`upload` then deletes every incremental snapshot older than the newest one, unfinished ones included, keeping the
+newest finished snapshot as the next base; a failed step or upload deletes nothing, so the AI answers of an older
+snapshot are never lost; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids
 in `1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
 without a new Modified date shows up only after the next full download.

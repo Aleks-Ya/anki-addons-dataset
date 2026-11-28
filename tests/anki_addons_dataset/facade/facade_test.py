@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 from unittest.mock import Mock, call, patch
 
@@ -6,6 +6,7 @@ import pytest
 
 from anki_addons_dataset.argument.script_arguments import Operation
 from anki_addons_dataset.collector.collector_facade import CollectorFacade
+from anki_addons_dataset.collector.raw_metadata_collector import RawMetadataCollector
 from anki_addons_dataset.common.data_types import ReportDate, SnapshotDate, DATASET_VERSION, PageLoadTimeout, \
     ElementWaitTimeout
 from anki_addons_dataset.common.working_dir import WorkingDir
@@ -143,14 +144,38 @@ def test_upload_operation_uploads_then_prunes_then_publishes_the_release(
 def test_upload_operation_of_an_incremental_snapshot_moves_the_branch_without_a_tag(
         facade: Facade, working_dir: WorkingDir, hugging_face_client: Mock, report_date: ReportDate):
     working_dir.get_snapshot_dir(SnapshotDate(date(2026, 11, 1))).create()
-    incremental = working_dir.get_snapshot_dir(SnapshotDate(date(2026, 11, 2))).create()
-    incremental.get_incremental_file().write_text('{"base": "2026-11-01", "changed": []}')
+    for day in (2, 3):
+        __finished_incremental_snapshot(working_dir, day)
 
     facade.process(Operation.UPLOAD, None, report_date)
 
     bundle_dir = working_dir.get_bundle_dir()
     assert hugging_face_client.method_calls == [
         call.upload_dataset(bundle_dir), call.prune_orphans(bundle_dir), call.move_major_branch(DATASET_VERSION)]
+    assert __history(working_dir) == ["2026-11-01", "2026-11-03"]
+
+
+def test_failed_upload_deletes_no_snapshot(facade: Facade, working_dir: WorkingDir, hugging_face_client: Mock,
+                                           report_date: ReportDate):
+    working_dir.get_snapshot_dir(SnapshotDate(date(2026, 11, 1))).create()
+    for day in (2, 3):
+        __finished_incremental_snapshot(working_dir, day)
+    hugging_face_client.upload_dataset.side_effect = RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        facade.process(Operation.UPLOAD, None, report_date)
+
+    assert __history(working_dir) == ["2026-11-01", "2026-11-02", "2026-11-03"]
+
+
+def __finished_incremental_snapshot(working_dir: WorkingDir, day: int) -> None:
+    incremental = working_dir.get_snapshot_dir(SnapshotDate(date(2026, 11, day))).create()
+    incremental.get_incremental_file().write_text('{"base": "2026-11-01", "changed": []}')
+    RawMetadataCollector(incremental).set_finish_datetime(datetime(2026, 11, day, 12))
+
+
+def __history(working_dir: WorkingDir) -> list[str]:
+    return [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()]
 
 
 def test_upload_operation_fails_without_snapshots(facade: Facade, hugging_face_client: Mock,
