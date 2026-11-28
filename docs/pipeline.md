@@ -100,6 +100,7 @@ that only unchanged addons link is copied too, so GitHub is queried only for the
 addons; unchanged addons keep their previous stars, issues and commits until the next full download.
 The forum topics that only unchanged addons link are copied as well. The forum category is still
 crawled to match new addons by title, and packages are hardlinked from earlier snapshots as in any
-download. The new snapshot records the base date and the changed addon ids in
+download. After a successful download, the incremental snapshots older than its base are deleted, so at
+most two stay on disk; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids in
 `1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
 without a new Modified date shows up only after the next full download.

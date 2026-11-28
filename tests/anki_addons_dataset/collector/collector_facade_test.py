@@ -470,3 +470,37 @@ def test_incremental_download_from_an_unfinished_snapshot_raises(
 
     with pytest.raises(ValueError, match="2025-01-01 is incomplete"):
         __download(collector_facade, snapshot_date, addon_infos, True)
+
+
+def __history(working_dir: WorkingDir) -> list[str]:
+    return [snapshot_dir.get_path().name for snapshot_dir in working_dir.list_snapshot_dirs()]
+
+
+def __prunable_history(working_dir: WorkingDir) -> None:
+    working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 1))).create()
+    for day in (10, 20):
+        incremental: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, day))).create()
+        incremental.get_incremental_file().write_text('{"base": "2025-01-01", "changed": []}')
+        RawMetadataCollector(incremental).set_finish_datetime(datetime(2025, 1, day, 12))
+
+
+def test_download_snapshot_prunes_the_incremental_snapshots_before_its_base(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    __prunable_history(working_dir)
+
+    __download(collector_facade, snapshot_date, addon_infos, True)
+
+    assert __history(working_dir) == ["2025-01-01", "2025-01-20", "2025-01-25"]
+
+
+def test_failed_download_prunes_nothing(collector_facade: CollectorFacade, working_dir: WorkingDir,
+                                        snapshot_date: SnapshotDate):
+    __prunable_history(working_dir)
+
+    with patch(__COLLECT, side_effect=RuntimeError("boom")), \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            pytest.raises(RuntimeError, match="boom"):
+        collector_facade.download_snapshot(snapshot_date, True)
+
+    assert __history(working_dir) == ["2025-01-01", "2025-01-10", "2025-01-20", "2025-01-25"]
