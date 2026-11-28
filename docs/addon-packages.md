@@ -109,7 +109,8 @@ safe, and a match can be a heuristic or "potentially unwanted" detection of a le
   wins. The file is small and goes into `raw.zip`, so INIT restores it.
 - `ScanCacheIndex` merges the caches of all snapshots. A package scanned with the current database in any snapshot is
   copied, not scanned again. One with an older result is scanned again, so a signature added later still flags an
-  old package. The database gets a new version every day, so every monthly run rescans every package.
+  old package. The database gets a new version every day, so every run rescans every package of the snapshots it
+  scans: a `daily` run only today's snapshot, a run without `-d` every snapshot that holds packages.
 - Packages go to the daemon in batches of 10, on one thread per CPU, and each batch is appended as it finishes, so an
   interrupted run resumes where it stopped.
 - PARSE reads only the snapshot's own cache into `AddonPackage.scan` and never calls ClamAV, so its result does not

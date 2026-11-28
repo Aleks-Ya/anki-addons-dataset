@@ -7,7 +7,8 @@
 ## HuggingFace Spaces
 Visualizations: https://huggingface.co/spaces/Ya-Alex/anki-addons
 
-The Space downloads the dataset parquet files from the Hub on startup and logs:
+The Space downloads the dataset parquet files from the Hub only on startup, so it shows a daily update of
+`latest/` only after a restart. On startup it logs:
 
 ```
 Warning: You are sending unauthenticated requests to the HF Hub.

@@ -16,6 +16,9 @@ object Snapshot2 {
 object Snapshot3 {
     date: 2026-03-01
 }
+object DailySnapshot {
+    date: 2026-03-15
+}
 
 Dataset -- History
 Dataset -- Latest
@@ -23,6 +26,6 @@ Dataset -- Latest
 History -- Snapshot1
 History -- Snapshot2
 History -- Snapshot3
-Latest -- Snapshot3
+Latest -- DailySnapshot
 
 @enduml
