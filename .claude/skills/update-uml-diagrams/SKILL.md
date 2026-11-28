@@ -28,6 +28,7 @@ diagram. Check this before making changes, not after.
 ## Source of truth
 The class and folder inventory always comes from `src`, read fresh on every run — never from the
 current contents of the diagram. `CLAUDE.md` is a good guide to which relationships matter.
+The exceptions are `documentation.puml` and `documentation-files.puml`, whose inventory comes from the documentation files instead.
 
 Ignore `tests/`, `tests_integration/`, `*.egg-info`, `__pycache__`, and any directory with no `.py`
 file of its own.
@@ -67,6 +68,21 @@ Preserve what the files already do, so a re-generation diffs small:
    labeled with the step that moves the data.
 5. A label must not start with `*` (PlantUML renders it as a bullet).
 
+### Diagram `docs/uml/ai/documentation.puml`
+1. It uses the syntax of a deployment diagram (`folder`, `file`, `cloud`, `artifact`), with red arrows.
+2. It shows every documentation file in folders mirroring the repo: `git ls-files '*.md'`, plus
+   `docs/dataset/schema.json` and `config.yaml.example`; not the `docs/uml/` diagrams, and not the Claude Code
+   configuration (`CLAUDE.md`, `.claude/`).
+3. Each Markdown file is a `file` whose body lists its `##` headings; its stereotype names its audience.
+4. Arrows connect pairs of files, one arrow per Markdown link (`grep -oE '\]\([^)]+\)'`, including the
+   absolute GitHub links of the HF dataset card), whatever the number of links or anchors between the pair.
+5. Labeled arrows show the publishing: the HF dataset card template to the HuggingFace dataset card
+   (BUNDLE + UPLOAD) and `README.md` to the PyPI project page (release).
+
+### Diagram `docs/uml/ai/documentation-files.puml`
+1. A copy of `documentation.puml` without the section lists: each file is a one-line `file "name" as alias`.
+2. Regenerate it from `documentation.puml` after updating that one, so the files and arrows stay identical.
+
 ### Diagram `docs/uml/ai/operations.puml`
 1. It uses the syntax of an activity diagram (beta syntax).
 2. It shows the flows of the CLI steps for one invocation, read from `addon_catalog.py` (step expansion, the
@@ -75,7 +91,7 @@ Preserve what the files already do, so a re-generation diffs small:
    `collector/collector_facade.py` (`download_snapshot`: the base, the mode check, full vs incremental).
 3. It shows decisions and what each step reads and writes, not every call. Error terminations are colored
    with a `<<#FFD6D6>>` suffix (the `#color:` prefix is deprecated).
-4. The legend lists the systemd schedules of README-DEV.md.
+4. The legend lists the systemd schedules of docs/pipeline.md.
 
 ### Diagram `docs/uml/ai/packages.puml`
 1. It uses the syntax of a deployment diagram.

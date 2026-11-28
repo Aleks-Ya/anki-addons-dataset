@@ -1,0 +1,106 @@
+@startuml
+'https://plantuml.com/deployment-diagram
+
+title Documentation Files (by AI)
+
+skinparam linetype ortho
+skinparam ArrowColor red
+left to right direction
+
+folder "anki-addons-dataset (repo)" as repo {
+    file "README.md" as readme <<users, PyPI long description>>
+    file "README-DEV.md" as readmeDev <<developers, docs index>>
+    file "config.yaml.example" as configExample <<example>>
+
+    folder "docs" as docs <<developers>> {
+        file "pipeline.md" as pipeline
+        file "configuration.md" as configuration
+        file "ai.md" as ai
+        file "anki-versions.md" as ankiVersions
+        file "addon-packages.md" as addonPackages
+        file "testing.md" as testing
+        file "huggingface.md" as huggingface
+        file "pypi.md" as pypi
+        file "uml.md" as umlMd
+
+        folder "dataset" as dataset <<published data>> {
+            file "addons.md" as addons
+            file "tables.md" as tables
+            file "files.md" as files
+            file "versioning.md" as versioning
+            file "changelog.md" as changelog
+            file "schema.json" as schema <<checked by dataset_schema_test.py>>
+        }
+
+    }
+
+    folder "src/anki_addons_dataset/huggingface" as hfSrc {
+        file "README.md" as datasetCardTemplate <<HF dataset card template>>
+    }
+}
+
+cloud HuggingFace {
+    artifact "Ya-Alex/anki-addons" as datasetCard <<Dataset card>>
+}
+
+cloud PyPI {
+    artifact "anki-addons-dataset" as pypiPackage <<project page>>
+}
+
+legend right
+    arrow: Markdown link
+    stereotype: the audience
+endlegend
+
+' Markdown links
+readme --> readmeDev
+readme --> addons
+readme --> tables
+readme --> files
+
+readmeDev --> addons
+readmeDev --> pipeline
+readmeDev --> configuration
+readmeDev --> ai
+readmeDev --> ankiVersions
+readmeDev --> addonPackages
+readmeDev --> testing
+readmeDev --> huggingface
+readmeDev --> pypi
+readmeDev --> umlMd
+
+pipeline --> addonPackages
+pipeline --> ai
+pipeline --> huggingface
+pipeline --> readmeDev
+configuration --> pipeline
+configuration --> configExample
+ai --> pipeline
+ankiVersions --> tables
+addonPackages --> addons
+addonPackages --> tables
+
+addons --> tables
+tables --> addons
+tables --> files
+tables --> addonPackages
+tables --> ankiVersions
+files --> addons
+files --> tables
+files --> versioning
+versioning --> changelog
+versioning --> schema
+versioning --> pipeline
+changelog --> versioning
+changelog --> schema
+
+datasetCardTemplate --> addons
+datasetCardTemplate --> tables
+datasetCardTemplate --> files
+datasetCardTemplate --> versioning
+
+' Publishing
+datasetCardTemplate --> datasetCard : BUNDLE + UPLOAD
+readme --> pypiPackage : release
+
+@enduml

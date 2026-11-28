@@ -1,0 +1,221 @@
+@startuml
+'https://plantuml.com/deployment-diagram
+
+title Documentation Structure (by AI)
+
+skinparam linetype ortho
+skinparam ArrowColor red
+left to right direction
+
+folder "anki-addons-dataset (repo)" as repo {
+    file readme <<users, PyPI long description>> [
+        **README.md**
+        ----
+        Links
+    ]
+    file readmeDev <<developers, docs index>> [
+        **README-DEV.md**
+        ----
+        Documentation
+        Install
+        Set up a Python virtual environment
+        Unit-test
+        Create a new version of HuggingFace dataset by steps
+        Release a new version of this repository
+        GitHub
+        Sonar Qube
+    ]
+    file "config.yaml.example" as configExample <<example>>
+
+    folder "docs" as docs <<developers>> {
+        file pipeline [
+            **pipeline.md**
+            ----
+            Steps
+            Snapshot date (-d)
+            1. Full run on a release version
+            2. Given steps on a release version
+            3. Given steps on the current working source
+            4. Sample run
+            5. Incremental download
+            Daily schedule
+        ]
+        file configuration [
+            **configuration.md**
+            ----
+            Configuration file
+            GitHub token
+            Logging
+            Browser timeouts
+        ]
+        file ai [
+            **ai.md**
+            ----
+            AI summaries and tags
+            DeepSeek peak hours
+        ]
+        file ankiVersions [
+            **anki-versions.md**
+            ----
+            Anki versions
+            The anki_versions table
+        ]
+        file addonPackages [
+            **addon-packages.md**
+            ----
+            What PARSE derives
+            How AnkiWeb serves a package
+            Layout
+            Cache
+            Malware scan
+            Publishing
+        ]
+        file testing [
+            **testing.md**
+            ----
+            Integration tests
+        ]
+        file huggingface [
+            **huggingface.md**
+            ----
+            HuggingFace CLI
+            HuggingFace Spaces
+        ]
+        file pypi [
+            **pypi.md**
+            ----
+            Publish to PyPI
+        ]
+        file umlMd [
+            **uml.md**
+            ----
+            UML diagrams
+        ]
+
+        folder "dataset" as dataset <<published data>> {
+            file addons [
+                **addons.md**
+                ----
+                AI-generated fields
+                Description
+                Author
+                GitHub repo and forum topic
+                Shared repos
+                Manifest
+                License
+                GitHub activity
+                Forks
+                Duplicates
+                Package
+                Older snapshots
+            ]
+            file tables [
+                **tables.md**
+                ----
+                tags
+                anki_versions
+                reviews
+                packages
+            ]
+            file files [
+                **files.md**
+                ----
+                Files
+            ]
+            file versioning [
+                **versioning.md**
+                ----
+                Revisions
+                For maintainers
+            ]
+            file changelog [
+                **changelog.md**
+                ----
+                2.0
+                1.1
+                1.0
+            ]
+            file "schema.json" as schema <<checked by dataset_schema_test.py>>
+        }
+
+    }
+
+    folder "src/anki_addons_dataset/huggingface" as hfSrc {
+        file datasetCardTemplate <<HF dataset card template>> [
+            **README.md**
+            ----
+            Usage
+            Versions
+            Tables
+            Good to know
+            Documentation
+            License
+        ]
+    }
+}
+
+cloud HuggingFace {
+    artifact "Ya-Alex/anki-addons" as datasetCard <<Dataset card>>
+}
+
+cloud PyPI {
+    artifact "anki-addons-dataset" as pypiPackage <<project page>>
+}
+
+legend right
+    arrow: Markdown link
+    stereotype: the audience
+endlegend
+
+' Markdown links
+readme --> readmeDev
+readme --> addons
+readme --> tables
+readme --> files
+
+readmeDev --> addons
+readmeDev --> pipeline
+readmeDev --> configuration
+readmeDev --> ai
+readmeDev --> ankiVersions
+readmeDev --> addonPackages
+readmeDev --> testing
+readmeDev --> huggingface
+readmeDev --> pypi
+readmeDev --> umlMd
+
+pipeline --> addonPackages
+pipeline --> ai
+pipeline --> huggingface
+pipeline --> readmeDev
+configuration --> pipeline
+configuration --> configExample
+ai --> pipeline
+ankiVersions --> tables
+addonPackages --> addons
+addonPackages --> tables
+
+addons --> tables
+tables --> addons
+tables --> files
+tables --> addonPackages
+tables --> ankiVersions
+files --> addons
+files --> tables
+files --> versioning
+versioning --> changelog
+versioning --> schema
+versioning --> pipeline
+changelog --> versioning
+changelog --> schema
+
+datasetCardTemplate --> addons
+datasetCardTemplate --> tables
+datasetCardTemplate --> files
+datasetCardTemplate --> versioning
+
+' Publishing
+datasetCardTemplate --> datasetCard : BUNDLE + UPLOAD
+readme --> pypiPackage : release
+
+@enduml

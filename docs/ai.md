@@ -43,8 +43,7 @@ first `yes`. A `yes` exports `forum.topic_source` as `title_match`. A `no` or no
 
 The cache key is a hash of the model and the whole prompt, system prompt included, so editing a
 prompt template or `ai.readme_max_chars` invalidates every entry. Summaries and tags use different
-prompts, so editing the tag vocabulary re-buys only the tag answers. That is why the step stands on its own — refilling
-the cache costs AI tokens rather than a full re-scrape. The key holds no addon id or date, so an
+prompts, so editing the tag vocabulary re-buys only the tag answers. The key holds no addon id or date, so an
 unchanged prompt has the same key in every snapshot: the step loads a shared index from *all*
 snapshots' caches and reuses any answer already bought anywhere in the history, copying each hit into
 the current snapshot's cache file. A steady-state run only pays for addons whose text actually moved,
@@ -54,19 +53,14 @@ and re-running `ai` for an older snapshot, or reverting a prompt change, costs n
 what lets `init` restore it on a fresh machine. Each line holds the model, the answer and a SHA-256
 of the prompt; the prompt text itself is not stored.
 
-Without `-d` the step summarizes every snapshot, which is what a changed prompt needs; with `-d` it
-summarizes that one snapshot only:
+A changed prompt needs every snapshot, so run the step without `-d`
+([Snapshot date](pipeline.md#snapshot-date--d)):
 
 ```bash
-anki-addons-dataset ai                  # all snapshots; watch the per-snapshot hit/miss counts
-anki-addons-dataset ai -d 2026-01-01    # one snapshot only
+anki-addons-dataset ai   # watch the per-snapshot hit/miss counts
 ```
 
-The date must name an existing snapshot, otherwise `ai` fails. Inside `all`, `-d` belongs to
-`download` alone: the `ai` step of `all` keeps summarizing every snapshot. Inside `daily` the date, today by
-default, reaches `ai` too, so it summarizes only today's snapshot. `scan`, `parse` and `report` take
-`-d` the same way, see [Running the pipeline](pipeline.md).
-
+## DeepSeek peak hours
 Against the default DeepSeek endpoint, `ai` refuses to run during DeepSeek's peak hours
 (01:00-04:00 and 06:00-10:00 UTC, Monday through Friday), when the rate is double the off-peak
 one, and fails with an error naming the window. Chinese public holidays are ignored: they only

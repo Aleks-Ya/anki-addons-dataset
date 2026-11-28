@@ -18,14 +18,7 @@ Every upload regenerates `history/` too, so all snapshots in one revision share 
 | branch `v1`, `v2`, ...                      | every upload, daily ones included, while that MAJOR is current, then frozen | new data without breaking changes |
 | tag `v1.0-2026-11-01` (version-snapshot)    | never; one per monthly snapshot, a re-upload of the same snapshot adds `-2`, `-3`... | reproducing a result exactly |
 
-```python
-from datasets import load_dataset
-import pandas as pd
-
-addons = load_dataset("Ya-Alex/anki-addons", revision="v2", split="train")
-addons = pd.read_parquet("hf://datasets/Ya-Alex/anki-addons@v2/latest/parquet/data.parquet")
-```
-
+How to load a revision: the [dataset card](https://huggingface.co/datasets/Ya-Alex/anki-addons#usage).
 What changed in each version: [changelog.md](changelog.md).
 
 ## For maintainers
