@@ -7,6 +7,7 @@ from anki_addons_dataset.collector.ankiforum.ankiforum_topic_discoverer import A
 from anki_addons_dataset.collector.ankiweb.ankiweb_service import AnkiWebService
 from anki_addons_dataset.collector.author_resolver import AuthorResolver
 from anki_addons_dataset.collector.github.github_enricher import GithubEnricher
+from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.common.data_types import AddonInfo, AddonHeader, AddonInfos, AddonId
 
 log: Logger = logging.getLogger(__name__)
@@ -15,13 +16,15 @@ log: Logger = logging.getLogger(__name__)
 class AddonInfosCollector:
     def __init__(self, ankiweb_service: AnkiWebService, github_enricher: GithubEnricher,
                  anki_forum_enricher: AnkiForumEnricher, anki_forum_topic_discoverer: AnkiForumTopicDiscoverer,
-                 author_resolver: AuthorResolver, max_addons: Optional[int] = None):
+                 author_resolver: AuthorResolver, max_addons: Optional[int] = None,
+                 seeder: Optional[IncrementalSeeder] = None):
         self.__ankiweb_service: AnkiWebService = ankiweb_service
         self.__author_resolver: AuthorResolver = author_resolver
         self.__github_enricher: GithubEnricher = github_enricher
         self.__anki_forum_enricher: AnkiForumEnricher = anki_forum_enricher
         self.__anki_forum_topic_discoverer: AnkiForumTopicDiscoverer = anki_forum_topic_discoverer
         self.__max_addons: Optional[int] = max_addons
+        self.__seeder: Optional[IncrementalSeeder] = seeder
 
     def collect_addons(self) -> AddonInfos:
         self.__github_enricher.start()
@@ -32,6 +35,8 @@ class AddonInfosCollector:
         if self.__max_addons is not None:
             addon_headers = addon_headers[:self.__max_addons]
             log.info(f"Addon sample: processing the first {len(addon_headers)} addons by id")
+        if self.__seeder is not None:
+            self.__seeder.seed(addon_headers)
         addons_infos: AddonInfos = self.__get_addon_infos(addon_headers)
         log.info("All addons are added to queue")
         author_items: Optional[dict[AddonId, list[AddonId]]] = self.__get_author_items(addons_infos)

@@ -46,6 +46,12 @@ class SnapshotDir:
     def get_addon_page_dir(self) -> Path:
         return self.get_raw_dir() / "1-anki-web" / "addon"
 
+    def get_author_page_dir(self) -> Path:
+        return self.get_raw_dir() / "1-anki-web" / "by-author"
+
+    def get_incremental_file(self) -> Path:
+        return self.get_raw_dir() / "incremental.json"
+
     def get_ai_cache_file(self) -> Path:
         return self.get_raw_dir() / "4-ai" / "ai-cache.jsonl"
 

@@ -1,0 +1,70 @@
+import copy
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from anki_addons_dataset.collector.ankiweb.addons_page_parser import AddonsPageParser
+from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddons
+from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
+from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonRating, HtmlStr, SnapshotDate
+from anki_addons_dataset.common.working_dir import SnapshotDir, WorkingDir
+
+__ADDONS_PAGE: Path = Path(__file__).parent.parent / "ankiweb" / "addons_page.html"
+__ANKIMON: AddonId = AddonId(1908235722)
+__NOTE_SIZE: AddonId = AddonId(1188705668)
+
+
+@pytest.fixture
+def previous_dir(working_dir: WorkingDir) -> SnapshotDir:
+    previous: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date(2026, 1, 1))).create()
+    previous.get_addons_page_file().parent.mkdir(parents=True)
+    previous.get_addons_page_file().write_text(__ADDONS_PAGE.read_text())
+    previous.get_addon_page_dir().mkdir()
+    (previous.get_addon_page_dir() / f"{__ANKIMON}.html").write_text("previous ankimon")
+    (previous.get_addon_page_dir() / f"{__NOTE_SIZE}.html").write_text("previous note size")
+    return previous
+
+
+@pytest.fixture
+def current_dir(working_dir: WorkingDir) -> SnapshotDir:
+    return working_dir.get_snapshot_dir(SnapshotDate(date(2026, 1, 2))).create()
+
+
+@pytest.fixture
+def headers() -> list[AddonHeader]:
+    note_size, ankimon = AddonsPageParser.parse_addons_page(HtmlStr(__ADDONS_PAGE.read_text()))
+    return [ankimon, copy.replace(note_size, rating=AddonRating(13)), copy.replace(note_size, id=AddonId(7))]
+
+
+def test_seed_copies_the_pages_of_unchanged_addons(previous_dir: SnapshotDir, current_dir: SnapshotDir,
+                                                   headers: list[AddonHeader]):
+    previous_dir.get_author_page_dir().mkdir()
+    (previous_dir.get_author_page_dir() / f"{__ANKIMON}.html").write_text("previous author page")
+
+    changed: ChangedAddons = IncrementalSeeder(previous_dir, current_dir).seed(headers)
+
+    assert changed == ChangedAddons([AddonId(7)], [__NOTE_SIZE], [])
+    assert sorted(file.name for file in current_dir.get_addon_page_dir().iterdir()) == [f"{__ANKIMON}.html"]
+    assert (current_dir.get_addon_page_dir() / f"{__ANKIMON}.html").read_text() == "previous ankimon"
+    assert (current_dir.get_author_page_dir() / f"{__ANKIMON}.html").read_text() == "previous author page"
+    assert json.loads(current_dir.get_incremental_file().read_text()) == {
+        "base": "2026-01-01", "changed": [7, __NOTE_SIZE]}
+
+
+def test_seed_keeps_the_pages_already_in_the_snapshot(previous_dir: SnapshotDir, current_dir: SnapshotDir,
+                                                      headers: list[AddonHeader]):
+    current_dir.get_addon_page_dir().mkdir(parents=True)
+    (current_dir.get_addon_page_dir() / f"{__ANKIMON}.html").write_text("current ankimon")
+
+    IncrementalSeeder(previous_dir, current_dir).seed(headers)
+
+    assert (current_dir.get_addon_page_dir() / f"{__ANKIMON}.html").read_text() == "current ankimon"
+
+
+def test_seed_without_previous_author_pages(previous_dir: SnapshotDir, current_dir: SnapshotDir,
+                                            headers: list[AddonHeader]):
+    IncrementalSeeder(previous_dir, current_dir).seed(headers)
+
+    assert list(current_dir.get_author_page_dir().iterdir()) == []

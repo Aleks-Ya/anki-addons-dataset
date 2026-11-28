@@ -34,6 +34,7 @@ from anki_addons_dataset.collector.author_resolver import AuthorResolver
 from anki_addons_dataset.collector.dataset_metadata import DatasetMetadata
 from anki_addons_dataset.collector.duplicate_resolver import DuplicateResolver
 from anki_addons_dataset.collector.fork_resolver import ForkResolver
+from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.collector.github.github_manifest_selector import GithubManifestSelector
 from anki_addons_dataset.collector.github.github_enricher import GithubEnricher
 from anki_addons_dataset.collector.github.github_repo_selector import GithubRepoSelector
@@ -69,12 +70,14 @@ class CollectorFacade:
         self.__page_load_timeout: PageLoadTimeout = page_load_timeout
         self.__element_wait_timeout: ElementWaitTimeout = element_wait_timeout
 
-    def download_snapshot(self, snapshot_date: Optional[SnapshotDate]) -> None:
+    def download_snapshot(self, snapshot_date: Optional[SnapshotDate], incremental: bool = False) -> None:
         log.info(f"===== Download dataset for {snapshot_date} =====")
         if not snapshot_date:
             raise ValueError("Snapshot date is required")
-        snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date).create()
+        snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date)
         prev_snapshot_dir: Optional[SnapshotDir] = self.__working_dir.get_previous_snapshot_dir(snapshot_date)
+        seeder: Optional[IncrementalSeeder] = self.__seeder(prev_snapshot_dir, snapshot_dir) if incremental else None
+        snapshot_dir.create()
         script_version: ScriptVersion = self.__script_version()
         raw_metadata_collector: RawMetadataCollector = RawMetadataCollector(snapshot_dir)
         if not raw_metadata_collector.read_metadata().start_timestamp:
@@ -82,13 +85,23 @@ class CollectorFacade:
             raw_metadata_collector.set_start_datetime(datetime.now().replace(microsecond=0))
         github_rest_client: GithubRestClient = GithubRestClient(False, self.__config.github.token_file)
         AnkiVersionsCollector(GithubService(snapshot_dir, github_rest_client, prev_snapshot_dir)).download()
-        addon_infos: AddonInfos = self.__collect(snapshot_dir, False, prev_snapshot_dir)
+        addon_infos: AddonInfos = self.__collect(snapshot_dir, False, prev_snapshot_dir, seeder=seeder)
         cache_index: PackageCacheIndex = PackageCacheIndex.load(self.__working_dir.list_snapshot_dirs())
         PackageCollector(snapshot_dir, PackageClient(), cache_index).collect(addon_infos)
         SampleCollector(snapshot_dir).set_addons(self.__config.sample.addons)
         if not raw_metadata_collector.read_metadata().finish_timestamp:
             raw_metadata_collector.set_finish_datetime(datetime.now().replace(microsecond=0))
         log.info(f"===== Downloaded snapshot for {snapshot_date} =====\n")
+
+    @staticmethod
+    def __seeder(prev_snapshot_dir: Optional[SnapshotDir], snapshot_dir: SnapshotDir) -> IncrementalSeeder:
+        if prev_snapshot_dir is None:
+            raise ValueError("An incremental download needs a previous snapshot. Run a full 'download' first.")
+        if RawMetadataCollector(prev_snapshot_dir).read_metadata().finish_timestamp is None:
+            prev_snapshot_date: SnapshotDate = prev_snapshot_dir.snapshot_dir_to_snapshot_date()
+            raise ValueError(f"The previous snapshot {prev_snapshot_date} is incomplete: "
+                             f"finish its 'download' before an incremental one.")
+        return IncrementalSeeder(prev_snapshot_dir, snapshot_dir)
 
     def scan_snapshots(self, snapshot_date: Optional[SnapshotDate]) -> None:
         shared_index: ScanCacheIndex = ScanCacheIndex.load(
@@ -232,7 +245,8 @@ class CollectorFacade:
 
     def __collect(self, snapshot_dir: SnapshotDir, offline: bool,
                   prev_snapshot_dir: Optional[SnapshotDir] = None,
-                  ai_provider: Optional[AiProvider] = None) -> AddonInfos:
+                  ai_provider: Optional[AiProvider] = None,
+                  seeder: Optional[IncrementalSeeder] = None) -> AddonInfos:
         log.info(f"Offline: {offline}")
         overrider: Overrider = Overrider(snapshot_dir)
         addon_page_parser: AddonPageParser = AddonPageParser()
@@ -260,5 +274,5 @@ class CollectorFacade:
             self.__config.sample.addons) if offline else self.__config.sample.addons
         addon_infos_collector: AddonInfosCollector = AddonInfosCollector(
             ankiweb_service, github_enricher, anki_forum_enricher, anki_forum_topic_discoverer,
-            AuthorResolver(overrider), max_addons)
+            AuthorResolver(overrider), max_addons, seeder)
         return addon_infos_collector.collect_addons()

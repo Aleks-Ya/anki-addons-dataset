@@ -83,3 +83,19 @@ downloaded. Add `ai` only when the AI path is what is being tested — it bills 
 
 A sampled run never uploads: `upload` on its own is rejected, and `all` runs through `bundle` and
 skips it, so a partial dataset cannot reach HuggingFace.
+
+## 5. Incremental download
+
+A daily update does not need every addon page again. `--incremental` reads the list page, compares it
+with the previous snapshot's and scrapes only the addons that changed: new ones, and those whose
+title, rating, Modified date or Anki version differs. The pages of the other addons and all author
+pages are copied from the previous snapshot.
+
+```bash
+uv run anki-addons-dataset download -d $(date +%F) --incremental
+```
+
+The previous snapshot must exist and its `download` must have finished. GitHub, Forum and packages are
+still fetched for every addon. The new snapshot records the base date and the changed addon ids in
+`1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
+without a new Modified date shows up only after the next full download.

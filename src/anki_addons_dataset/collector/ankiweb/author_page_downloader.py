@@ -16,7 +16,7 @@ class AuthorPageDownloader:
 
     def __init__(self, page_downloader: PageDownloader, snapshot_dir: SnapshotDir, offline: bool) -> None:
         self.__page_downloader: PageDownloader = page_downloader
-        self.__raw_dir: Path = snapshot_dir.get_raw_dir() / "1-anki-web" / "by-author"
+        self.__raw_dir: Path = snapshot_dir.get_author_page_dir()
         self.__offline: bool = offline
         if not offline:
             self.__raw_dir.mkdir(parents=True, exist_ok=True)

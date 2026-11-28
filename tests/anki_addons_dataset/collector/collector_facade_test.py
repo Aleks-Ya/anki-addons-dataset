@@ -3,7 +3,7 @@ from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
-from unittest.mock import ANY, patch
+from unittest.mock import ANY, Mock, patch
 
 import pandas
 import pandas.testing as pdt
@@ -15,6 +15,7 @@ from anki_addons_dataset.collector.ai.cache.ai_cache_stats import AiCacheStats
 from anki_addons_dataset.collector.ai.provider.ai_provider import AiInstructions, AiPrompt, AiProvider, \
     AiResponseText
 from anki_addons_dataset.collector.collector_facade import CollectorFacade
+from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.collector.raw_metadata_collector import RawMetadataCollector
 from anki_addons_dataset.collector.scan.clamav_scanner import ClamavVersion
 from anki_addons_dataset.collector.scan.scan_cache_index import ScanCacheIndex
@@ -424,3 +425,48 @@ def test_parse_snapshots_reads_back_the_answers_the_ai_step_cached(
     _, dumped_addon_infos = JsonHelper.read_addon_infos_dump(snapshot_dir.get_addon_infos_dump())
     assert [addon_info.ai.summary for addon_info in dumped_addon_infos if addon_info.ai] == ["statistics"]
     assert "are missing from the cache" not in caplog.text
+
+
+def __download(collector_facade: CollectorFacade, snapshot_date: SnapshotDate, addon_infos: AddonInfos,
+               incremental: bool) -> Mock:
+    with patch(__COLLECT, return_value=addon_infos) as collect, \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            patch("anki_addons_dataset.collector.collector_facade.PackageCollector"):
+        collector_facade.download_snapshot(snapshot_date, incremental)
+    return collect
+
+
+def test_incremental_download_seeds_from_the_previous_snapshot(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    previous_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 1))).create()
+    RawMetadataCollector(previous_dir).set_finish_datetime(datetime(2025, 1, 1, 12))
+
+    collect: Mock = __download(collector_facade, snapshot_date, addon_infos, True)
+
+    assert isinstance(collect.call_args.kwargs["seeder"], IncrementalSeeder)
+
+
+def test_full_download_does_not_seed(collector_facade: CollectorFacade, snapshot_date: SnapshotDate,
+                                     addon_infos: AddonInfos):
+    collect: Mock = __download(collector_facade, snapshot_date, addon_infos, False)
+
+    assert collect.call_args.kwargs["seeder"] is None
+
+
+def test_incremental_download_without_a_previous_snapshot_raises(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    with pytest.raises(ValueError, match="needs a previous snapshot"):
+        __download(collector_facade, snapshot_date, addon_infos, True)
+
+    assert not working_dir.get_snapshot_dir(snapshot_date).get_path().exists()
+
+
+def test_incremental_download_from_an_unfinished_snapshot_raises(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 1))).create()
+
+    with pytest.raises(ValueError, match="2025-01-01 is incomplete"):
+        __download(collector_facade, snapshot_date, addon_infos, True)

@@ -6,9 +6,12 @@ import pytest
 
 from anki_addons_dataset.argument.script_arguments import Operation
 from anki_addons_dataset.collector.collector_facade import CollectorFacade
-from anki_addons_dataset.common.data_types import ReportDate, SnapshotDate, DATASET_VERSION
+from anki_addons_dataset.common.data_types import ReportDate, SnapshotDate, DATASET_VERSION, PageLoadTimeout, \
+    ElementWaitTimeout
 from anki_addons_dataset.common.working_dir import WorkingDir
+from anki_addons_dataset.config.app_config import AppConfig
 from anki_addons_dataset.facade.facade import Facade
+from anki_addons_dataset.huggingface.hugging_face_client import HuggingFaceClient
 
 
 def test_process(facade: Facade):
@@ -84,7 +87,20 @@ def test_download_operation_downloads_the_snapshot(facade: Facade, report_date: 
     with patch.object(CollectorFacade, "download_snapshot") as download_snapshot:
         facade.process(Operation.DOWNLOAD, snapshot_date, report_date)
 
-    download_snapshot.assert_called_once_with(snapshot_date)
+    download_snapshot.assert_called_once_with(snapshot_date, False)
+
+
+def test_incremental_download_operation_passes_the_flag(
+        working_dir: WorkingDir, hugging_face_client: HuggingFaceClient, app_config: AppConfig,
+        page_load_timeout: PageLoadTimeout, element_wait_timeout: ElementWaitTimeout, report_date: ReportDate):
+    facade: Facade = Facade(working_dir, hugging_face_client, app_config, page_load_timeout, element_wait_timeout,
+                            incremental=True)
+    snapshot_date: SnapshotDate = SnapshotDate(date.fromisoformat("2025-01-01"))
+
+    with patch.object(CollectorFacade, "download_snapshot") as download_snapshot:
+        facade.process(Operation.DOWNLOAD, snapshot_date, report_date)
+
+    download_snapshot.assert_called_once_with(snapshot_date, True)
 
 
 def test_info_operation_prints_the_info(facade: Facade, report_date: ReportDate):
