@@ -1,0 +1,152 @@
+@startuml
+'https://plantuml.com/activity-diagram-beta
+
+title Operations Flow (by AI)
+
+skinparam ActivityBackgroundColor #F5F9FF
+skinparam ActivityBorderColor #5B7DB1
+skinparam PartitionBorderColor #5B7DB1
+
+start
+
+partition "addon_catalog._run" {
+    :ScriptArguments.get_operations()
+    ----
+    **all** → info init download scan ai parse report bundle upload
+    **daily** → info download scan ai parse report bundle upload
+        with --incremental and -d defaulting to today
+    otherwise → the named steps, in the order given;
+    if (sampled run and upload among the steps?) then (upload named explicitly)
+        :ValueError: a sampled run must not be uploaded; <<#FFD6D6>>
+        stop
+    else (dropped from all / daily, or no upload)
+    endif
+    note right
+        Date per step (_step_snapshot_date):
+        scan, ai, parse and report get -d only when
+        named explicitly or inside daily; otherwise
+        they walk every snapshot. download, bundle
+        and upload always get -d.
+    end note
+    if (only info?) then (no)
+        if (run.lock held by another run?) then (yes)
+            :RuntimeError: another run holds run.lock; <<#FFD6D6>>
+            stop
+        else (no)
+            :RunLock: exclusive lock on <working_dir>/run.lock
+            (pid and start time inside);
+        endif
+    else (yes)
+    endif
+}
+
+if (info?) then (yes)
+    :**INFO**
+    log version and configuration; check the GitHub token,
+    the AI provider (one tiny answer), HF write access and clamd;
+endif
+
+if (init?) then (yes)
+    :**INIT**
+    move the working dir content into backups/YYYYmmdd-HHMMSS/
+    (backups/, the log dir and run.lock stay in place);
+    :restore the monthly history (raw.zip) and the listed
+    packages from HuggingFace;
+endif
+
+if (download?) then (yes)
+    partition "CollectorFacade.download_snapshot" {
+        if (snapshot -d started in the other mode?) then (yes)
+            :ValueError: an incremental run refuses a full snapshot,
+            a full run refuses an incremental one; <<#FFD6D6>>
+            stop
+        else (no)
+        endif
+        :base = newest snapshot before -d
+        whose download finished (finish_timestamp);
+        if (incremental (--incremental or daily)?) then (yes)
+            if (base exists?) then (no)
+                :ValueError: needs a finished previous snapshot; <<#FFD6D6>>
+                stop
+            else (yes)
+            endif
+            :write 1-raw/incremental.json (base);
+            :list page → ChangedAddonDetector vs the base
+            (new, or title / rating / Modified / Anki version changed);
+            :copy from the base: unchanged addon pages, all author pages,
+            GitHub repos and forum topics linked only by unchanged addons;
+            :scrape the changed addons only;
+        else (no)
+            :scrape every addon page
+            (GitHub ETag reuse from the base);
+        endif
+        :GitHub + forum enrichment, forum title discovery,
+        packages (hardlinked when already in any snapshot);
+        :set finish_timestamp;
+    }
+endif
+
+if (scan?) then (yes)
+    :**SCAN**
+    ClamAV via clamd → 1-raw/6-scan/scan-cache.jsonl
+    (a package already scanned with the current database is copied);
+endif
+
+if (ai?) then (yes)
+    :**AI** (the only step that costs money)
+    summaries, tags, repo / forum / fork answers → 1-raw/4-ai/ai-cache.jsonl
+    (an answer bought in any snapshot is copied);
+endif
+
+if (parse?) then (yes)
+    :**PARSE**
+    rebuild AddonInfos offline from 1-raw/ → addon-infos.json;
+endif
+
+if (report?) then (yes)
+    :**REPORT**
+    addon-infos.json → 3-final/ (Parquet, Excel);
+endif
+
+if (bundle?) then (yes)
+    :**BUNDLE**
+    full snapshots → history/ (incremental ones skipped),
+    the newest snapshot → latest/, every package → packages/,
+    dataset card;
+endif
+
+if (upload?) then (yes)
+    partition "Facade.process(UPLOAD)" {
+        :upload_dataset: push bundle/ to main;
+        :prune_orphans: delete remote history/ and latest/
+        files missing from the bundle;
+        if (newest snapshot incremental?) then (yes)
+            :move_major_branch: point v{MAJOR} at main
+            (no release tag);
+        else (no)
+            :publish_release: tag v{DATASET_VERSION}-{date},
+            point v{MAJOR} at it;
+        endif
+        :prune_incremental_snapshots: delete the incremental snapshots
+        older than the newest, except the newest finished one;
+    }
+endif
+
+:release run.lock;
+:log the execution time of every step;
+
+stop
+
+note right
+    Any failing step aborts the run: main() logs the error and
+    exits with 1, later steps do not run, the lock is released.
+end note
+
+legend left
+    Scheduled runs (README-DEV.md):
+    daily timer, 2nd–31st 11:00 UTC: **daily**
+    monthly timer, 1st 11:00 UTC: **info download -d today**,
+    then **scan ai parse report bundle upload** (every snapshot)
+endlegend
+
+@enduml
