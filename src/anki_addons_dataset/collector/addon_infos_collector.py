@@ -8,7 +8,7 @@ from anki_addons_dataset.collector.ankiweb.ankiweb_service import AnkiWebService
 from anki_addons_dataset.collector.author_resolver import AuthorResolver
 from anki_addons_dataset.collector.github.github_enricher import GithubEnricher
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
-from anki_addons_dataset.common.data_types import AddonInfo, AddonHeader, AddonInfos, AddonId
+from anki_addons_dataset.common.data_types import AddonInfo, AddonHeader, AddonInfos, AddonId, GithubRepo
 
 log: Logger = logging.getLogger(__name__)
 
@@ -35,9 +35,8 @@ class AddonInfosCollector:
         if self.__max_addons is not None:
             addon_headers = addon_headers[:self.__max_addons]
             log.info(f"Addon sample: processing the first {len(addon_headers)} addons by id")
-        if self.__seeder is not None:
-            self.__seeder.seed(addon_headers)
-        addons_infos: AddonInfos = self.__get_addon_infos(addon_headers)
+        addons_infos: AddonInfos = self.__get_addon_infos(addon_headers, True) if self.__seeder is None \
+            else self.__get_seeded_addon_infos(self.__seeder, addon_headers)
         log.info("All addons are added to queue")
         author_items: Optional[dict[AddonId, list[AddonId]]] = self.__get_author_items(addons_infos)
         self.__github_enricher.wait_download_finish()
@@ -49,15 +48,32 @@ class AddonInfosCollector:
             anki_forum_enriched_addon_infos)
         return self.__author_resolver.resolve(discovered_addon_infos, author_items)
 
-    def __get_addon_infos(self, addon_headers: list[AddonHeader]) -> AddonInfos:
+    def __get_addon_infos(self, addon_headers: list[AddonHeader], enqueue: bool) -> AddonInfos:
         addon_infos: list[AddonInfo] = []
         for i, addon_header in enumerate(addon_headers):
             log.info(f"Parsing addon page: {addon_header.id} ({i}/{len(addon_headers)})")
             addon_info: AddonInfo = self.__ankiweb_service.get_addon_info(addon_header)
-            self.__github_enricher.download_in_background(addon_info)
-            self.__anki_forum_enricher.download_in_background(addon_info)
+            if enqueue:
+                self.__enqueue(addon_info)
             addon_infos.append(addon_info)
         return AddonInfos(addon_infos)
+
+    def __get_seeded_addon_infos(self, seeder: IncrementalSeeder, addon_headers: list[AddonHeader]) -> AddonInfos:
+        changed_ids: set[AddonId] = seeder.seed(addon_headers).changed_ids()
+        addon_infos: AddonInfos = self.__get_addon_infos(addon_headers, False)
+        unchanged_repos: set[GithubRepo] = set()
+        changed_repos: set[GithubRepo] = set()
+        for addon_info in addon_infos:
+            repos: list[GithubRepo] = self.__github_enricher.linked_repos(addon_info)
+            (changed_repos if addon_info.header.id in changed_ids else unchanged_repos).update(repos)
+        seeder.seed_github(unchanged_repos, changed_repos)
+        for addon_info in addon_infos:
+            self.__enqueue(addon_info)
+        return addon_infos
+
+    def __enqueue(self, addon_info: AddonInfo) -> None:
+        self.__github_enricher.download_in_background(addon_info)
+        self.__anki_forum_enricher.download_in_background(addon_info)
 
     def __get_author_items(self, addon_infos: AddonInfos) -> Optional[dict[AddonId, list[AddonId]]]:
         if not self.__ankiweb_service.has_author_pages():

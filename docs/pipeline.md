@@ -95,7 +95,9 @@ pages are copied from the previous snapshot.
 uv run anki-addons-dataset download -d $(date +%F) --incremental
 ```
 
-The previous snapshot must exist and its `download` must have finished. GitHub, Forum and packages are
-still fetched for every addon. The new snapshot records the base date and the changed addon ids in
+The previous snapshot must exist and its `download` must have finished. The GitHub data of every repo
+that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed
+addons; unchanged addons keep their previous stars, issues and commits until the next full download.
+Forum topics and packages are still fetched for every addon. The new snapshot records the base date and the changed addon ids in
 `1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
 without a new Modified date shows up only after the next full download.

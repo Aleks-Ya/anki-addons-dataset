@@ -49,6 +49,9 @@ class SnapshotDir:
     def get_author_page_dir(self) -> Path:
         return self.get_raw_dir() / "1-anki-web" / "by-author"
 
+    def get_github_dir(self) -> Path:
+        return self.get_raw_dir() / "2-github"
+
     def get_incremental_file(self) -> Path:
         return self.get_raw_dir() / "incremental.json"
 

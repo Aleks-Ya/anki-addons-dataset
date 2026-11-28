@@ -41,10 +41,10 @@ class GithubService:
 
     def __init__(self, snapshot_dir: SnapshotDir, github_rest_client: GithubRestClient,
                  prev_snapshot_dir: Optional[SnapshotDir] = None, offline: bool = False):
-        self.__raw_dir: Path = snapshot_dir.get_raw_dir() / "2-github"
+        self.__raw_dir: Path = snapshot_dir.get_github_dir()
         self.__stage_dir: Path = snapshot_dir.get_stage_dir() / "2-github"
         self.__prev_raw_dir: Optional[Path] = \
-            prev_snapshot_dir.get_raw_dir() / "2-github" if prev_snapshot_dir else None
+            prev_snapshot_dir.get_github_dir() if prev_snapshot_dir else None
         self.__github_rest_client: GithubRestClient = github_rest_client
         self.__offline: bool = offline
         self.__repo_locks: dict[GithubRepoId, Lock] = {}

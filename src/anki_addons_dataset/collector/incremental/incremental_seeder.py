@@ -4,8 +4,9 @@ import shutil
 from logging import Logger
 from pathlib import Path
 
+from anki_addons_dataset.collector.anki_versions_collector import AnkiVersionsCollector
 from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddonDetector, ChangedAddons
-from anki_addons_dataset.common.data_types import AddonHeader, AddonId
+from anki_addons_dataset.common.data_types import AddonHeader, AddonId, GithubRepo
 from anki_addons_dataset.common.working_dir import SnapshotDir
 
 log: Logger = logging.getLogger(__name__)
@@ -31,6 +32,20 @@ class IncrementalSeeder:
                  f"(new {len(changed.new)}, modified {len(changed.modified)}), "
                  f"copied {addon_page_count} addon pages and {author_page_count} author pages")
         return changed
+
+    def seed_github(self, unchanged_repos: set[GithubRepo], changed_repos: set[GithubRepo]) -> None:
+        previous_github_dir: Path = self.__previous_snapshot_dir.get_github_dir()
+        github_dir: Path = self.__snapshot_dir.get_github_dir()
+        copied_count: int = 0
+        for repo in sorted(unchanged_repos - changed_repos - {AnkiVersionsCollector.anki_repo},
+                           key=lambda github_repo: github_repo.get_id()):
+            previous_repo_dir: Path = previous_github_dir / repo.user / repo.repo_name
+            if previous_repo_dir.is_dir():
+                self.__copy(sorted(previous_repo_dir.iterdir()), github_dir / repo.user / repo.repo_name)
+                copied_count += 1
+        log.info(f"Copied {copied_count} GitHub repos from "
+                 f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "
+                 f"{len(changed_repos)} repos linked by changed addons are fetched")
 
     @staticmethod
     def __copy(files: list[Path], dest_dir: Path) -> int:
