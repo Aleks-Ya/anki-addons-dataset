@@ -140,6 +140,19 @@ def test_upload_operation_uploads_then_prunes_then_publishes_the_release(
         call.publish_release(DATASET_VERSION, SnapshotDate(date(2026, 11, 1)))]
 
 
+def test_upload_operation_of_an_incremental_snapshot_moves_the_branch_without_a_tag(
+        facade: Facade, working_dir: WorkingDir, hugging_face_client: Mock, report_date: ReportDate):
+    working_dir.get_snapshot_dir(SnapshotDate(date(2026, 11, 1))).create()
+    incremental = working_dir.get_snapshot_dir(SnapshotDate(date(2026, 11, 2))).create()
+    incremental.get_incremental_file().write_text('{"base": "2026-11-01", "changed": []}')
+
+    facade.process(Operation.UPLOAD, None, report_date)
+
+    bundle_dir = working_dir.get_bundle_dir()
+    assert hugging_face_client.method_calls == [
+        call.upload_dataset(bundle_dir), call.prune_orphans(bundle_dir), call.move_major_branch(DATASET_VERSION)]
+
+
 def test_upload_operation_fails_without_snapshots(facade: Facade, hugging_face_client: Mock,
                                                   report_date: ReportDate):
     with pytest.raises(ValueError, match="No snapshots found"):

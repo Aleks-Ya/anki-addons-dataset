@@ -14,9 +14,9 @@ Every upload regenerates `history/` too, so all snapshots in one revision share 
 ## Revisions
 | Revision                                    | Updated                                                   | Use it for                               |
 |---------------------------------------------|-----------------------------------------------------------|------------------------------------------|
-| `main`                                      | every upload                                              | always the newest, may break             |
-| branch `v1`, `v2`, ...                      | every upload while that MAJOR is current, then frozen      | new data without breaking changes        |
-| tag `v1.0-2026-11-01` (version-snapshot)    | never; a re-upload of the same snapshot adds `-2`, `-3`... | reproducing a result exactly             |
+| `main`                                      | every upload, daily ones included                         | always the newest, may break             |
+| branch `v1`, `v2`, ...                      | every upload, daily ones included, while that MAJOR is current, then frozen | new data without breaking changes |
+| tag `v1.0-2026-11-01` (version-snapshot)    | never; one per monthly snapshot, a re-upload of the same snapshot adds `-2`, `-3`... | reproducing a result exactly |
 
 ```python
 from datasets import load_dataset
@@ -37,4 +37,6 @@ tables are written with an explicit schema too, never with types inferred from t
 prints the new `schema.json`. A change of meaning shows no schema change, so bump MAJOR for it by hand and update
 the version in `schema.json`.
 
-UPLOAD pushes to `main`, then tags the new head and points the `v{MAJOR}` branch at it.
+UPLOAD pushes to `main`, then tags the new head and points the `v{MAJOR}` branch at it. A daily update (an
+incremental snapshot, see [pipeline.md](../pipeline.md)) gets no tag: UPLOAD only points the branch at the new
+head.

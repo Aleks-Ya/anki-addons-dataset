@@ -108,3 +108,19 @@ def test_bundle_holds_each_package_version_once(working_dir: WorkingDir):
 
     packages_dir: Path = working_dir.get_bundle_dir() / "packages" / "100"
     assert sorted(file.name for file in packages_dir.iterdir()) == [shared_name, new_name]
+
+
+def test_incremental_snapshot_is_published_only_as_latest(working_dir: WorkingDir):
+    full: SnapshotDir = __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    full.get_metadata_json().write_text('{"snapshot": "full"}')
+    incremental: SnapshotDir = __snapshot_with_package(working_dir, "2025-01-02", __NEW_PACKAGE_NAME)
+    incremental.get_metadata_json().write_text('{"snapshot": "incremental"}')
+    incremental.get_incremental_file().write_text('{"base": "2025-01-01", "changed": [100]}')
+
+    DatasetBundle(working_dir).create_bundle()
+
+    bundle_dir: Path = working_dir.get_bundle_dir()
+    assert [path.name for path in (bundle_dir / "history").iterdir()] == ["2025-01-01"]
+    assert (bundle_dir / "latest" / "metadata.json").read_text() == '{"snapshot": "incremental"}'
+    assert sorted(file.name for file in (bundle_dir / "packages" / "100").iterdir()) == [
+        __PACKAGE_NAME, __NEW_PACKAGE_NAME]
