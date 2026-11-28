@@ -93,7 +93,11 @@ pages are copied from the previous snapshot.
 
 ```bash
 uv run anki-addons-dataset download -d $(date +%F) --incremental
+uv run anki-addons-dataset daily   # the whole daily update: info download --incremental scan ai parse report bundle upload
 ```
+
+`daily` defaults `-d` to today and passes it to `scan`, `ai`, `parse` and `report`, so they process only
+today's snapshot. README-DEV.md has a systemd schedule for it.
 
 The previous snapshot must exist and its `download` must have finished. The GitHub data of every repo
 that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed

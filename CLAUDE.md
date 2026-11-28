@@ -30,12 +30,16 @@ uv run pytest -v --cov=anki_addons_dataset --cov-report=xml --cov-branch
 
 # CLI operations (INIT → DOWNLOAD → SCAN → AI → PARSE → REPORT → BUNDLE → UPLOAD)
 # A single invocation accepts any subset of steps; `all` expands to `info` + the full eight-step sequence.
+# `daily` expands to `info download scan ai parse report bundle upload` (no `init`), makes the download
+# incremental, defaults `-d` to today and passes the date to scan/ai/parse/report, so only today's snapshot
+# is processed (README-DEV.md has the systemd schedule).
 # `info` is a side-effect-free step that logs the app version and runtime configuration,
 # then fails fast on bad credentials: it validates the GitHub token (~/.github/token.txt)
 # against the API, buys one tiny answer from the AI provider (reporting the balance where the
 # provider exposes it) and checks HuggingFace write access. All three are network calls.
 # Last, it scans a tiny probe file through the local clamd daemon and fails if its signature database is stale.
 uv run anki-addons-dataset all -d 2026-01-01  # full pipeline (info first)
+uv run anki-addons-dataset daily              # the daily update of latest/ (uploads; never scheduled as `all`)
 uv run anki-addons-dataset info               # print version + config only
 uv run anki-addons-dataset init
 uv run anki-addons-dataset download -d 2026-01-01

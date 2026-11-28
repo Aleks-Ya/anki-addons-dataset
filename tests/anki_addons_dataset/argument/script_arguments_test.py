@@ -5,6 +5,7 @@ from typing import Optional
 
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
+from freezegun import freeze_time
 
 from anki_addons_dataset.argument.script_arguments import ScriptArguments, Operation
 from anki_addons_dataset.common.data_types import SnapshotDate
@@ -159,6 +160,35 @@ def test_incremental_is_off_by_default(monkeypatch: MonkeyPatch):
 def test_incremental_flag(monkeypatch: MonkeyPatch):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download', '-d', '2026-01-01', '--incremental'])
     assert ScriptArguments().is_incremental()
+
+
+def test_daily_expands_to_every_step_but_init(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'daily'])
+    arguments: ScriptArguments = ScriptArguments()
+    assert arguments.get_operations() == [
+        Operation.INFO, Operation.DOWNLOAD, Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT,
+        Operation.BUNDLE, Operation.UPLOAD]
+    assert arguments.is_daily()
+    assert arguments.is_incremental()
+
+
+@freeze_time("2026-11-28 23:30:00")
+def test_daily_defaults_to_today(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'daily'])
+    assert ScriptArguments().get_snapshot_date() == SnapshotDate(date(2026, 11, 28))
+
+
+def test_daily_keeps_an_explicit_date(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'daily', '-d', '2026-01-02'])
+    assert ScriptArguments().get_snapshot_date() == SnapshotDate(date(2026, 1, 2))
+
+
+def test_a_plain_download_has_no_default_date(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download'])
+    arguments: ScriptArguments = ScriptArguments()
+    assert arguments.get_snapshot_date() is None
+    assert not arguments.is_daily()
+    assert not arguments.is_incremental()
 
 
 @pytest.mark.parametrize("value", ['0', '-1', 'x'])
