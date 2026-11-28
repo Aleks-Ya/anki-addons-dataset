@@ -6,7 +6,7 @@ from pathlib import Path
 
 from anki_addons_dataset.collector.anki_versions_collector import AnkiVersionsCollector
 from anki_addons_dataset.collector.incremental.changed_addon_detector import ChangedAddonDetector, ChangedAddons
-from anki_addons_dataset.common.data_types import AddonHeader, AddonId, GithubRepo
+from anki_addons_dataset.common.data_types import AddonHeader, AddonId, GithubRepo, TopicId
 from anki_addons_dataset.common.working_dir import SnapshotDir
 
 log: Logger = logging.getLogger(__name__)
@@ -46,6 +46,16 @@ class IncrementalSeeder:
         log.info(f"Copied {copied_count} GitHub repos from "
                  f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "
                  f"{len(changed_repos)} repos linked by changed addons are fetched")
+
+    def seed_forum(self, unchanged_topics: set[TopicId], changed_topics: set[TopicId]) -> None:
+        previous_topic_dir: Path = self.__previous_snapshot_dir.get_forum_topic_dir()
+        topic_files: list[Path] = [previous_topic_dir / f"{topic_id}.json"
+                                   for topic_id in sorted(unchanged_topics - changed_topics)]
+        copied_count: int = self.__copy([file for file in topic_files if file.is_file()],
+                                        self.__snapshot_dir.get_forum_topic_dir())
+        log.info(f"Copied {copied_count} forum topics from "
+                 f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "
+                 f"{len(changed_topics)} topics linked by changed addons are fetched")
 
     @staticmethod
     def __copy(files: list[Path], dest_dir: Path) -> int:

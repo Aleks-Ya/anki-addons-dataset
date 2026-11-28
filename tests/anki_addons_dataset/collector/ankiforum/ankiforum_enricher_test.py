@@ -168,3 +168,16 @@ def test_decided_topic_is_not_verified(snapshot_dir: SnapshotDir, anki_forum_ser
                                        AiForumAnswer(False))
     assert forum.topic_source == topic_source
     verifier.verify.assert_not_called()
+
+
+def test_linked_topic_id_is_the_decided_topic(anki_forum_enricher: AnkiForumEnricher, addon_info: AddonInfo):
+    links: list[PageLink] = [PageLink(addon_info.forum.anki_forum_url, PageLinkSection.CONTACT_AUTHOR)]
+    linked_addon_info: AddonInfo = copy.replace(addon_info, page=copy.replace(addon_info.page, links=links))
+
+    assert anki_forum_enricher.linked_topic_id(linked_addon_info) == addon_info.forum.topic_id
+
+
+def test_linked_topic_id_without_a_topic(anki_forum_enricher: AnkiForumEnricher, addon_info: AddonInfo):
+    unlinked_addon_info: AddonInfo = copy.replace(addon_info, page=copy.replace(addon_info.page, links=[]))
+
+    assert anki_forum_enricher.linked_topic_id(unlinked_addon_info) is None
