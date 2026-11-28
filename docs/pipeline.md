@@ -99,14 +99,15 @@ uv run anki-addons-dataset daily   # info download --incremental scan ai parse r
 `daily` defaults `-d` to today and passes it to `scan`, `ai`, `parse` and `report`, so they process only
 today's snapshot. README-DEV.md has a systemd schedule for it.
 
-The previous snapshot must exist and its `download` must have finished. A download continues a snapshot only in the
+The base is the newest earlier snapshot whose `download` finished; one left unfinished by a failed run is
+skipped, so it does not block the next day's run, and without a finished one the download refuses to start. A download continues a snapshot only in the
 mode it was started in: `--incremental` refuses a date that already holds a full download, such as the
 monthly snapshot, and a full `download` refuses an incremental snapshot (delete it first). The GitHub data of every repo
 that only unchanged addons link is copied too, so GitHub is queried only for the repos of changed addons;
 unchanged addons keep their previous stars, issues and commits until the next full download. The forum
 topics that only unchanged addons link are copied as well. The forum category is still crawled to match
 new addons by title, and packages are hardlinked from earlier snapshots as in any download. After a
-successful download, the incremental snapshots older than its base are deleted, so at most two stay on
-disk; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids
+successful download, every older incremental snapshot except its base is deleted, unfinished ones included, so at
+most two stay on disk; full snapshots are never deleted. The new snapshot records the base date and the changed addon ids
 in `1-raw/incremental.json`. An unchanged addon keeps the previous AnkiWeb page, so a description edited
 without a new Modified date shows up only after the next full download.

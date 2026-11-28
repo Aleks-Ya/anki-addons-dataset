@@ -460,19 +460,34 @@ def test_full_download_does_not_seed(collector_facade: CollectorFacade, snapshot
 def test_incremental_download_without_a_previous_snapshot_raises(
         collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
         addon_infos: AddonInfos):
-    with pytest.raises(ValueError, match="needs a previous snapshot"):
+    with pytest.raises(ValueError, match="needs a finished previous snapshot"):
         __download(collector_facade, snapshot_date, addon_infos, True)
 
     assert not working_dir.get_snapshot_dir(snapshot_date).get_path().exists()
 
 
-def test_incremental_download_from_an_unfinished_snapshot_raises(
+def test_incremental_download_without_a_finished_previous_snapshot_raises(
         collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
         addon_infos: AddonInfos):
     working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 1))).create()
 
-    with pytest.raises(ValueError, match="2025-01-01 is incomplete"):
+    with pytest.raises(ValueError, match="needs a finished previous snapshot"):
         __download(collector_facade, snapshot_date, addon_infos, True)
+
+
+def test_incremental_download_skips_and_then_deletes_an_unfinished_snapshot(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, snapshot_date: SnapshotDate,
+        addon_infos: AddonInfos):
+    __finished_previous_snapshot(working_dir)
+    failed_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 20))).create()
+    failed_dir.get_incremental_file().write_text('{"base": "2025-01-01"}')
+
+    collect: Mock = __download(collector_facade, snapshot_date, addon_infos, True)
+
+    assert collect.call_args.args[2].get_path().name == "2025-01-01"
+    assert json.loads(working_dir.get_snapshot_dir(snapshot_date).get_incremental_file().read_text()) == {
+        "base": "2025-01-01"}
+    assert __history(working_dir) == ["2025-01-01", "2025-01-25"]
 
 
 def __finished_previous_snapshot(working_dir: WorkingDir) -> None:
