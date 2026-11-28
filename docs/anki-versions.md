@@ -51,11 +51,10 @@ fails the parse. Manifest values are copied as the author wrote them and are oft
 still loads, with the parsed values empty and `unknown`; re-run `parse` to fill them.
 
 ## The `anki_versions` table
-Every snapshot publishes the stable Anki releases as `anki_versions.{parquet,xlsx}` in `3-final/`
-(published as the `anki_versions` HF config), for consumers that need the list of Anki versions without
-reading addon data, such as the MCP server. Columns: `version` (the tag name, e.g. `25.09.2`, `2.1.66`),
-`point_version` (`AnkiVersionCodec.to_point`) and `release_date` (the UTC date of the GitHub release's
-`published_at`, or null). Rows are newest first.
+Every snapshot publishes `anki_versions.{parquet,xlsx}` in `3-final/` (the
+[`anki_versions` table](dataset/tables.md#anki_versions)), for consumers that need the list of Anki versions
+without reading addon data, such as the MCP server. `point_version` comes from `AnkiVersionCodec.to_point` and
+`release_date` from the GitHub release's `published_at`.
 
 - **DOWNLOAD** makes two requests, each with the ETag reuse of the base snapshot (the newest finished one). It
   fetches every tag of `ankitects/anki` (`/repos/ankitects/anki/git/matching-refs/tags`, unpaginated) into
@@ -72,12 +71,8 @@ reading addon data, such as the MCP server. Columns: `version` (the tag name, e.
 - A snapshot with `tags.json` but no `releases.json` gets the table with every `release_date` null; REPORT logs
   a warning.
 
-**Limits of `release_date`:**
-- Null for a stable tag with no GitHub release: 2.1.0-2.1.14, 2.1.16-2.1.19, 2.1.21 and 25.02.1-25.02.3.
-- The releases of 2.1.15 and 2.1.20 were published late, both on 2020-03-07, while their tags are from
-  2019-09-20 and 2020-02-13.
-- Only the first page is fetched. Anki had 88 releases in October 2026, about 14 more a year, so past 100 the
-  oldest releases fall off the page and their dates become null.
+Only the first page of releases is fetched. Anki had 88 releases in October 2026, about 14 more a year, so past
+100 the oldest releases fall off the page and their dates become null.
 
 **Adding the table or the dates to an existing snapshot.** DOWNLOAD skips every raw file that already exists, so
 re-running it on the snapshot's date fetches only what is missing:

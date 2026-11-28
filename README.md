@@ -7,7 +7,7 @@ A HuggingFace dataset of addons for the [Anki](https://apps.ankiweb.net) flashca
 - [HuggingFace Dataset](https://huggingface.co/datasets/Ya-Alex/anki-addons)
 - Dataset documentation: [addon fields](docs/dataset/addons.md), [other tables](docs/dataset/tables.md),
   [files](docs/dataset/files.md)
-- [Developer Guide](README-DEV.md) — install, running the pipeline, configuration
+- [Developer Guide](README-DEV.md) — install, tests, releases and links to the docs
 - [Sonar Qube](https://sonarcloud.io/project/overview?id=Aleks-Ya_anki-addons-dataset)
 - Anki
     - [Anki home page](https://apps.ankiweb.net)

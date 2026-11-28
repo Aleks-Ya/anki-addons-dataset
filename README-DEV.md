@@ -2,7 +2,7 @@
 
 ## Documentation
 - [Dataset](docs/dataset/addons.md) — the published fields, tables and files, linked from the HF dataset card
-- [Running the pipeline](docs/pipeline.md) — `-d`, release vs working source, sample runs
+- [Running the pipeline](docs/pipeline.md) — the steps, `-d`, release vs working source, sample runs, incremental download, the daily schedule
 - [Configuration](docs/configuration.md) — config file, GitHub token, logging, browser timeouts
 - [AI summaries and tags](docs/ai.md) — the `ai` step, its cache and costs
 - [Anki versions](docs/anki-versions.md) — how addon version ranges are parsed, the `anki_versions` table
@@ -27,7 +27,7 @@ uvx anki-addons-dataset info          # or run it once, without installing
 ```
 
 Either way this provides the `anki-addons-dataset` command. To run the working sources instead, set
-up the virtual environment below and prefix commands with `uv run`.
+up the virtual environment below.
 
 ## Set up a Python virtual environment
 The project is managed by [uv](https://docs.astral.sh/uv/).
@@ -50,104 +50,11 @@ Unit-tests are automatically executed in GitHub Actions.
 All external services are mocked, so the whole suite runs without network access.  
 Integration tests: [docs/testing.md](docs/testing.md).
 
-## Running the pipeline
-
-The pipeline has eight steps run in order: `init download scan ai parse report bundle upload`.
-There is also an `info` step that logs the app version and runtime configuration (Python/platform, working dir, log
-file, HuggingFace dataset, GitHub token file, AI endpoint, models and key file, snapshot/report dates, browser
-timeouts, sample limits) without side effects. It fails fast on bad credentials: a GitHub token that is absent, empty or
-rejected by the API, an AI API key file that is absent, empty or rejected by the provider, or missing
-HuggingFace write access. All three checks need network access: the AI one asks the configured endpoint
-for the shortest possible answer, so it costs a handful of tokens per `info` run, and it reports the
-remaining balance where the provider exposes it (DeepSeek does). Against DeepSeek the check also
-inherits the peak-hour refusal, so run `info` outside the peak hours. Last, it scans a tiny probe file
-through the local `clamd` daemon and fails if the daemon does not answer or its signature database is
-older than 7 days.
-
-Each step can be run on its own:
-
-```bash
-anki-addons-dataset info
-anki-addons-dataset init
-anki-addons-dataset download -d 2026-01-01
-anki-addons-dataset scan
-anki-addons-dataset ai
-anki-addons-dataset parse
-anki-addons-dataset report
-anki-addons-dataset bundle
-anki-addons-dataset upload
-```
-
-A single invocation also accepts any subset of steps (space-separated), running them in the given
-order, or the shorthand `all`, which expands to `info` followed by the full eight-step sequence in
-pipeline order:
-
-```bash
-anki-addons-dataset init download -d 2026-01-01 scan ai parse
-anki-addons-dataset all -d 2026-01-01          # equivalent to: info init download scan ai parse report bundle upload
-anki-addons-dataset daily                      # today's incremental update, see Daily schedule below
-anki-addons-dataset parse report               # run only the given steps
-anki-addons-dataset info                       # just print version and configuration
-```
-
-Snapshot dates, ways to run a release or the working source, and sample runs: [docs/pipeline.md](docs/pipeline.md)
-
-### Daily schedule
-`daily` updates `latest/` from an incremental download of today (see
-[Incremental download](docs/pipeline.md#5-incremental-download)), and a full download on the 1st adds the monthly
-snapshot to `history/`. Only one run at a time works on the working directory: a run that finds `run.lock` held
-fails at once and is retried only by its timer's next firing. If both timers fire together, e.g. after downtime
-over the 1st, check the logs, and run a lost monthly update by hand with the two commands of its service.
-A failed daily run needs no cleanup: the next one builds on the newest finished snapshot, and the next successful
-upload deletes the unfinished one.
-Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
-snapshots included, into `backups/`. Both runs need a running `clamd`. 11:00 UTC is outside DeepSeek's peak hours
-(01:00-04:00 and 06:00-10:00 UTC on weekdays), when the `ai` step fails. systemd user services often lack
-`~/.local/bin` on their `PATH`: write the full path that `command -v anki-addons-dataset` prints. The
-[visualization Space](docs/huggingface.md#huggingface-spaces) reads the dataset only on startup: restart it after
-a daily upload to show the new data.
-
-`~/.config/systemd/user/anki-addons-daily.service` and `anki-addons-daily.timer`:
-```ini
-[Service]
-Type=oneshot
-ExecStart=anki-addons-dataset daily
-
-[Timer]
-OnCalendar=*-*-02..31 11:00 UTC
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-`~/.config/systemd/user/anki-addons-monthly.service` and `anki-addons-monthly.timer`; the second command has no
-`-d`, so it re-processes the whole history:
-```ini
-[Service]
-Type=oneshot
-ExecStart=/bin/sh -c 'anki-addons-dataset info download -d "$(date +%%F)"'
-ExecStart=anki-addons-dataset scan ai parse report bundle upload
-
-[Timer]
-OnCalendar=*-*-01 11:00 UTC
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-```bash
-systemctl --user daemon-reload
-systemctl --user enable --now anki-addons-daily.timer anki-addons-monthly.timer
-loginctl enable-linger "$USER"   # keep the timers running without a login session
-```
-
 ## Create a new version of HuggingFace dataset **from sources** by steps
 1. Upgrade Python packages: `./uv_update.sh`
 2. Check version: `uv run anki-addons-dataset info`
-3. Initialize a working directory: `uv run anki-addons-dataset init` (creates `~/anki-addons-dataset`; any
-   existing content except `logs/` is moved to `~/anki-addons-dataset/backups/YYYYmmdd-HHMMSS`)
+3. Initialize a working directory: `uv run anki-addons-dataset init` (creates `~/anki-addons-dataset` and backs up
+   its existing content, see [Logging](docs/configuration.md#logging))
 4. Download new snapshot: `uv run anki-addons-dataset download -d 2026-01-01` (creates `~/anki-addons-dataset/history/2026-01-01/1-raw`)
 5. Scan the packages: `uv run anki-addons-dataset scan` (fills `~/anki-addons-dataset/history/YYYY-MM-DD/1-raw/6-scan/scan-cache.jsonl`, needs a running `clamd`, takes about 45 minutes, see [Malware scan](docs/addon-packages.md#malware-scan))
 6. Buy the AI answers: `uv run anki-addons-dataset ai -d 2026-01-01` (fills `~/anki-addons-dataset/history/2026-01-01/1-raw/4-ai/ai-cache.jsonl`, costs money, see [AI summaries and tags](docs/ai.md))

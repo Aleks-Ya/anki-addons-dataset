@@ -3,32 +3,9 @@
 ## Configuration file
 Paths, credentials locations, the AI provider, the HuggingFace target and logging can be set in an
 optional YAML file at `~/.anki-addons-dataset.yaml` (or elsewhere, via `-c/--config`). Every key is
-optional; omitted keys keep the defaults shown below, and with no file at all the defaults apply:
-
-```yaml
-working_dir: ~/anki-addons-dataset       # where snapshots and the bundle are kept; -w overrides it
-github:
-  token_file: ~/.github/token.txt        # GitHub personal access token, read by download/ai/parse
-ai:
-  endpoint: https://api.deepseek.com     # any OpenAI-compatible endpoint, used by the ai step
-  api_key_file: ~/.config/anki-addons-dataset/deepseek-api-key.txt
-  model: deepseek-flash
-  readme_max_chars: 8000                 # the README is cut to this length before entering the prompt
-  fork_verify_model: deepseek-v4-pro     # re-asks a fork answer that names a parent; `false` disables it
-huggingface:
-  repo_id: Ya-Alex/anki-addons           # the dataset upload targets
-  synced_dirs: [history, latest]         # the remote folders upload pushes and prunes
-logging:
-  level: INFO                            # console level; the log file always gets DEBUG
-  format: '%(asctime)-15s %(levelname)-8s [%(threadName)-10s] %(message)s'
-  file: logs/anki-addons-dataset.log     # name template; relative to working_dir, `false` disables file logging
-  keep: 30                               # delete all but the newest N run logs; `false` keeps them all
-sample:
-  addons: null                           # only the first N addons by id; --sample-addons overrides it
-  snapshots: null                        # only the newest N snapshots; --sample-snapshots overrides it
-```
-
-`config.yaml.example` in the repo root is a copy-ready version:
+optional; omitted keys keep their defaults, and with no file at all the defaults apply.
+[`config.yaml.example`](../config.yaml.example) in the repo root lists every key with its default and meaning,
+ready to copy:
 
 ```bash
 cp config.yaml.example ~/.anki-addons-dataset.yaml
@@ -65,11 +42,9 @@ mkdir -p ~/.github
 echo '<personal-access-token>' > ~/.github/token.txt
 ```
 
-The `info` step validates the token against `https://api.github.com/rate_limit` (a request GitHub
-does not count against the quota), so an absent, empty, expired or revoked token aborts `all`
-immediately instead of failing minutes later during `download`. It also verifies HuggingFace
-write access to the dataset (the same check `upload` runs), so both credentials are validated
-up front.
+The [`info` step](pipeline.md#steps) validates the token against
+`https://api.github.com/rate_limit` (a request GitHub does not count against the quota), so a bad token
+aborts `all` immediately instead of failing minutes later during `download`.
 
 ## Logging
 Default console log level: INFO (`logging.level` in the config file)

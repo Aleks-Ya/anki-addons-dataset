@@ -10,10 +10,11 @@ status tags (`obsolete`, `paid`, ...).
 ## anki_versions
 The stable Anki releases from 2.1.0 on, newest first, taken from the tags of the
 [Anki repository](https://github.com/ankitects/anki) (betas and release candidates left out).
-- `point_version` is Anki's sortable integer encoding of a version (`2.1.66` → `66`, `25.09.2` → `250902`), the
-  same as the addons' `*_point_version` fields.
-- `release_date` is the GitHub release date (UTC): `null` for most versions before 2.1.22, and too late for 2.1.15
-  and 2.1.20.
+- `point_version` is Anki's sortable integer encoding of a version (see
+  [point version](../anki-versions.md)), the same as the addons' `*_point_version` fields.
+- `release_date` is the GitHub release date (UTC). It is `null` for a version without a GitHub release
+  (2.1.0-2.1.14, 2.1.16-2.1.19, 2.1.21 and 25.02.1-25.02.3), and too late for 2.1.15 and 2.1.20, both published
+  on 2020-03-07 while their tags are from 2019-09-20 and 2020-02-13.
 
 How addon version ranges are parsed: [anki-versions.md](../anki-versions.md).
 

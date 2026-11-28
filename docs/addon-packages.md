@@ -28,16 +28,14 @@ addon or snapshot without packages gets `package=None`.
   `jsonl` into `JSON`, `ruby`, `gemfile` and `gemspec` into `Ruby`. `mht` has no Linguist language and becomes
   `MHTML`. An unknown label stops PARSE; `package_language_names_test.py` checks every label of the installed Magika,
   so a Magika upgrade that adds one fails the tests first.
-- The license comes from the root license file (`LICENSE`, `LICENCE`, `COPYING` or `UNLICENSE`, also with `.txt`,
-  `.md` or `.rst`; the first by name), else from the license most root `.py` files declare in their first 30 lines
-  (`null` on a tie). `LicenseClassifier` matches phrases of about 15 common licenses and names them as GitHub
-  does, so they compare with `github.license`. When several licenses match, the one named first in the text wins,
-  because the AGPL text quotes the GPL and the reverse. License files in subdirectories are ignored: almost all
-  belong to bundled libraries (`vendor/`, `lib/`). On 2026-11-01 the file decides 907 of 3,738 addons and agrees
-  with `github.license` on 461 of 465, and the headers decide 426 more and agree on 98 of 121 (most of the rest
-  declare AGPL in Anki's copied header but GPL in the repo).
-- REPORT's `primary_language` is the first entry of `language_bytes` that is not a data or config format
-  (`JsonAddonInfo.__data_languages`: `JSON`, `CSV`, `TSV`, `XML`, `YAML`, `Ignore List`, ...). Bundled word lists and
+- The license (which files and headers count: the [`packages` table](dataset/tables.md#packages)) comes from the
+  first root license file by name. `LicenseClassifier` matches phrases of about 15 common licenses. When several
+  match, the one named first in the text wins, because the AGPL text quotes the GPL and the reverse. Almost all
+  license files in subdirectories belong to bundled libraries (`vendor/`, `lib/`). On 2026-11-01 the file decides
+  907 of 3,738 addons and agrees with `github.license` on 461 of 465, and the headers decide 426 more and agree on
+  98 of 121 (most of the rest declare AGPL in Anki's copied header but GPL in the repo).
+- REPORT's [`primary_language`](dataset/addons.md#package) skips the formats in `JsonAddonInfo.__data_languages`
+  (`JSON`, `CSV`, `TSV`, `XML`, `YAML`, `Ignore List`, ...). Bundled word lists and
   dictionaries often outweigh the code, so without this `JSON` or `CSV` would win for about 130 addons.
 
 Magika takes a few milliseconds per file, and a snapshot holds about 500k files, so `PackageEnricher` analyzes
@@ -96,8 +94,7 @@ The cache trusts the page date: a package replaced without its branch's `updated
 The SCAN step, between DOWNLOAD and AI, scans every package with [ClamAV](https://www.clamav.net/). About 150
 packages ship `.exe` files and about 100 ship native libraries (`.so`, `.pyd`, `.dll`, `.dylib`), which Anki users
 install without reading. ClamAV opens the zip itself and matches known signatures, so it finds known malware in
-bundled binaries. It finds almost nothing in Python written for one addon: a clean result does not mean the code is
-safe, and a match can be a heuristic or "potentially unwanted" detection of a legitimate bundled tool.
+bundled binaries. What a result means: the [`packages` table](dataset/tables.md#packages).
 
 - The step needs ClamAV installed, its `clamd` daemon running and `freshclam` keeping the signature database
   current.
@@ -110,7 +107,8 @@ safe, and a match can be a heuristic or "potentially unwanted" detection of a le
 - `ScanCacheIndex` merges the caches of all snapshots. A package scanned with the current database in any snapshot is
   copied, not scanned again. One with an older result is scanned again, so a signature added later still flags an
   old package. The database gets a new version every day, so every run rescans every package of the snapshots it
-  scans: a `daily` run only today's snapshot, a run without `-d` every snapshot that holds packages.
+  scans: a `daily` run only today's snapshot (about 4,400 packages, 9 minutes on 2026-11-15), a run without `-d`
+  every snapshot that holds packages.
 - Packages go to the daemon in batches of 10, on one thread per CPU, and each batch is appended as it finishes, so an
   interrupted run resumes where it stopped.
 - PARSE reads only the snapshot's own cache into `AddonPackage.scan` and never calls ClamAV, so its result does not
