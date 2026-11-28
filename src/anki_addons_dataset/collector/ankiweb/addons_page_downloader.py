@@ -13,7 +13,7 @@ log: Logger = logging.getLogger(__name__)
 class AddonsPageDownloader:
     def __init__(self, page_downloader: PageDownloader, snapshot_dir: SnapshotDir, offline: bool) -> None:
         self.__page_downloader: PageDownloader = page_downloader
-        self.__raw_dir: Path = snapshot_dir.get_raw_dir() / "1-anki-web"
+        self.__addons_page_file: Path = snapshot_dir.get_addons_page_file()
         self.__offline: bool = offline
 
     def get_headers(self) -> list[AddonHeader]:
@@ -22,7 +22,7 @@ class AddonsPageDownloader:
         return addon_headers
 
     def __load_addons_page(self) -> HtmlStr:
-        raw_file: Path = self.__raw_dir / "addons_page.html"
+        raw_file: Path = self.__addons_page_file
         if not raw_file.exists():
             log.info(f"Downloading addons page to {raw_file}")
             if self.__offline:
