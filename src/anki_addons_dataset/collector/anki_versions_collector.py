@@ -44,9 +44,7 @@ class AnkiVersionsCollector:
                                                            snapshot_dir.get_raw_dir() / "2-github",
                                                            snapshot_dir.get_stage_dir() / "2-github")
         if not handler.is_downloaded():
-            log.warning(f"No Anki releases in {snapshot_dir.get_raw_dir()}, the anki_versions table has no release "
-                        f"dates. Run the 'download -d {snapshot_dir.snapshot_dir_to_snapshot_date()}' operation "
-                        f"to fetch them.")
+            log.info("No Anki releases in the snapshot, the anki_versions table has no release dates")
             return []
         return handler.extract_return_value() or []
 

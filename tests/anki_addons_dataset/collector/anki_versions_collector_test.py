@@ -60,13 +60,14 @@ def test_read(snapshot_dir: SnapshotDir):
         AnkiRelease(AnkiVersion("2.1.66"), AnkiPointVersion(66))]
 
 
-def test_read_missing_releases_warns_and_leaves_dates_empty(snapshot_dir: SnapshotDir,
-                                                            caplog: pytest.LogCaptureFixture):
+def test_read_missing_releases_leaves_dates_empty(snapshot_dir: SnapshotDir, caplog: pytest.LogCaptureFixture):
     __write_raw(snapshot_dir, "tags", [{"ref": "refs/tags/25.09.2"}])
-    with caplog.at_level(logging.WARNING):
+    with caplog.at_level(logging.INFO):
         act: list[AnkiRelease] = AnkiVersionsCollector.read(snapshot_dir)
     assert act == [AnkiRelease(AnkiVersion("25.09.2"), AnkiPointVersion(250902))]
-    assert "the anki_versions table has no release dates" in caplog.text
+    assert "No Anki releases in the snapshot, the anki_versions table has no release dates" in caplog.text
+    assert "download" not in caplog.text
+    assert not any(record.levelno >= logging.WARNING for record in caplog.records)
 
 
 def test_read_not_found(snapshot_dir: SnapshotDir):
