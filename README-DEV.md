@@ -1,94 +1,26 @@
 # Developer Guide
 
-## Documentation
-- [Dataset](docs/dataset/addons.md) — the published fields, tables and files, linked from the HF dataset card
+## Getting started
+- [Setup](docs/setup.md) — install from PyPI, the uv virtual environment, upgrading dependencies
+- [Testing](docs/testing.md) — unit tests, live integration tests and their requirements
+
+## Running the pipeline
 - [Running the pipeline](docs/pipeline.md) — the steps, `-d`, release vs working source, sample runs, incremental download, the daily schedule
 - [Configuration](docs/configuration.md) — config file, GitHub token, logging, browser timeouts
 - [AI summaries and tags](docs/ai.md) — the `ai` step, its cache and costs
 - [Anki versions](docs/anki-versions.md) — how addon version ranges are parsed, the `anki_versions` table
 - [Addon packages](docs/addon-packages.md) — downloading `.ankiaddon` files, the ClamAV scan, their cache and publishing
-- [Integration tests](docs/testing.md) — live tests and their requirements
 - [HuggingFace](docs/huggingface.md) — CLI login, the visualization Space
+
+## Releasing
+- [Release a new dataset version](docs/dataset-release.md) — the steps from download to upload and the forum post
+- [Release a new app version](docs/release.md) — Sonar, version bump, GitHub release
 - [Publish to PyPI](docs/pypi.md) — automated and manual publishing
+
+## Reference
+- [Dataset](docs/dataset/addons.md) — the published fields, tables and files, linked from the HF dataset card
 - [UML diagrams](docs/uml.md) — PlantUML sources in `docs/uml/`
 
-## Install
-The released command comes from PyPI:
-
-```bash
-pip install anki-addons-dataset
-```
-
-Or with [uv](https://docs.astral.sh/uv/):
-
-```bash
-uv tool install anki-addons-dataset   # install the command
-uvx anki-addons-dataset info          # or run it once, without installing
-```
-
-Either way this provides the `anki-addons-dataset` command. To run the working sources instead, set
-up the virtual environment below.
-
-## Set up a Python virtual environment
-The project is managed by [uv](https://docs.astral.sh/uv/).
-
-1. Install uv: `brew install uv`
-2. Create the virtual environment and install all dependencies: `uv sync`
-
-`uv sync` creates `.venv/` using the Python version pinned in `.python-version` (downloading that
-interpreter if needed), installs the project in editable mode, and installs the `dev` dependency
-group — all resolved from the committed `uv.lock`, so every machine gets identical versions.
-
-Prefix commands with `uv run` (e.g. `uv run pytest`) to use that environment without activating it,
-or activate it the usual way with `source .venv/bin/activate`.
-
-Upgrade all dependencies to their latest allowed versions (refreshes `uv.lock`): `./uv_update.sh`
-
-## Unit-test
-Run locally: `uv run pytest`  
-Unit-tests are automatically executed in GitHub Actions.  
-All external services are mocked, so the whole suite runs without network access.  
-Integration tests: [docs/testing.md](docs/testing.md).
-
-## Create a new version of HuggingFace dataset **from sources** by steps
-1. Upgrade Python packages: `./uv_update.sh`
-2. Check version: `uv run anki-addons-dataset info`
-3. Initialize a working directory: `uv run anki-addons-dataset init` (creates `~/anki-addons-dataset` and backs up
-   its existing content, see [Logging](docs/configuration.md#logging))
-4. Download new snapshot: `uv run anki-addons-dataset download -d 2026-01-01` (creates `~/anki-addons-dataset/history/2026-01-01/1-raw`)
-5. Scan the packages: `uv run anki-addons-dataset scan` (fills `~/anki-addons-dataset/history/YYYY-MM-DD/1-raw/6-scan/scan-cache.jsonl`, needs a running `clamd`, takes about 45 minutes, see [Malware scan](docs/addon-packages.md#malware-scan))
-6. Buy the AI answers: `uv run anki-addons-dataset ai -d 2026-01-01` (fills `~/anki-addons-dataset/history/2026-01-01/1-raw/4-ai/ai-cache.jsonl`, costs money, see [AI summaries and tags](docs/ai.md))
-7. Parse dataset: `uv run anki-addons-dataset parse` (writes `~/anki-addons-dataset/history/YYYY-MM-DD/addon-infos.json` and `2-stage`)
-8. Generate reports: `uv run anki-addons-dataset report` (creates `~/anki-addons-dataset/history/YYYY-MM-DD/3-final`)
-9. Create a bundle: `uv run anki-addons-dataset bundle` (creates `~/anki-addons-dataset/bundle`)
-10. Upload the bundle: `uv run anki-addons-dataset upload` (syncs `~/anki-addons-dataset/bundle` to HuggingFace)
-11. Restart the visualization space: https://huggingface.co/spaces/Ya-Alex/anki-addons
-    (its startup log warns about `HF_TOKEN`, see [HuggingFace Spaces](docs/huggingface.md#huggingface-spaces))
-12. Post on Anki Forum: https://forums.ankiweb.net/t/anki-addons-dataset-a-detailed-list-of-addons/63090
-
-## Release a new version of this repository
-1. Checkout branch `main`
-2. Pass Sonar Qube analysis (skill `/push`):
-    1. Upgrade Python packages: `./uv_update.sh`
-    2. Execute unit-tests: `uv run pytest`
-    3. Execute integration tests: `uv run pytest tests_integration`
-    4. Push changes: `git push`
-    5. Review GitHub Actions: https://github.com/Aleks-Ya/anki-addons-dataset/actions
-    6. Review Sonar Qube report: https://sonarcloud.io/summary/overall?id=Aleks-Ya_anki-addons-dataset&branch=main
-3. Increment the version and create a GitHub release (skill `/release`):
-    1. Choose the next version from the latest release tag (`v2.3.0`): patch `2.3.1`, minor `2.4.0` or major `3.0.0`
-    2. Bump to it and tag it: `uv run bump-my-version bump --new-version 2.4.0 --tag`
-    3. Push branch and tags: `git push origin HEAD --tags`
-    4. Create a release from the tag: https://github.com/Aleks-Ya/anki-addons-dataset/releases
-    5. Wait for GitHub Actions to finish publishing to PyPI: https://github.com/Aleks-Ya/anki-addons-dataset/actions
-    6. Verify the version: `uvx --refresh anki-addons-dataset info`
-    7. Bump to the next development version and push: `uv run bump-my-version bump patch && git push`
-
-Publishing to PyPI: [docs/pypi.md](docs/pypi.md).
-
-## GitHub
-https://github.com/Aleks-Ya/anki-addons-dataset
-
-## Sonar Qube
-https://sonarcloud.io/project/overview?id=Aleks-Ya_anki-addons-dataset  
-Sonar report is automatically updated in GitHub Actions.
+## Links
+- [GitHub](https://github.com/Aleks-Ya/anki-addons-dataset)
+- [Sonar Qube](https://sonarcloud.io/project/overview?id=Aleks-Ya_anki-addons-dataset)
