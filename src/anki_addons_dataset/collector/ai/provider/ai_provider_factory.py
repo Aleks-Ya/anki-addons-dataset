@@ -15,6 +15,7 @@ class AiProviderFactory:
         model: AiModel = AiModel(model_name or ai_config.model)
         if offline:
             return NoAiProvider(model)
-        online_provider_type: type[OpenAiAiProvider] = \
-            DeepSeekAiProvider if DeepSeekAiProvider.owns(ai_config.endpoint) else OpenAiAiProvider
-        return online_provider_type(ai_config.endpoint, ai_config.api_key_file.read_text().strip(), model)
+        api_key: str = ai_config.api_key_file.read_text().strip()
+        if DeepSeekAiProvider.owns(ai_config.endpoint):
+            return DeepSeekAiProvider(ai_config.endpoint, api_key, model, ai_config.check_peak_hours)
+        return OpenAiAiProvider(ai_config.endpoint, api_key, model)

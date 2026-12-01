@@ -33,6 +33,7 @@ class AiConfig:
     model: str
     readme_max_chars: int
     fork_verify_model: Optional[str] = None
+    check_peak_hours: bool = True
 
 
 @dataclass(frozen=True)

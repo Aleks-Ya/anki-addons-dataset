@@ -109,6 +109,19 @@ def test_response_delegates_outside_peak_hours(mocker: MockerFixture) -> None:
 
 
 @freeze_time(f"{MONDAY} 06:30:00")
+def test_response_ignores_peak_hours_when_the_check_is_off(mocker: MockerFixture) -> None:
+    super_response = mocker.patch.object(OpenAiAiProvider, "response",
+                                         return_value=AiResponseText("Paris"))
+    provider: DeepSeekAiProvider = DeepSeekAiProvider("https://api.deepseek.com", "api-key", MODEL,
+                                                      check_peak_hours=False)
+
+    answer: Optional[AiResponseText] = provider.response(PROMPT)
+
+    assert answer == "Paris"
+    super_response.assert_called_once_with(PROMPT, None)
+
+
+@freeze_time(f"{MONDAY} 06:30:00")
 def test_peak_hours_abort_the_whole_enrichment(addon_info: AddonInfo, tmp_path: Path) -> None:
     cache_file: Path = tmp_path / "4-ai" / "ai-cache.jsonl"
     provider: CachedAiProvider = CachedAiProvider(__provider(), cache_file)

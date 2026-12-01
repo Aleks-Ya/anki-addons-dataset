@@ -9,6 +9,7 @@ from requests import Response
 
 from anki_addons_dataset.collector.ai.provider.ai_provider import AiPrompt, AiResponseText, AiInstructions
 from anki_addons_dataset.collector.ai.provider.openai_ai_provider import OpenAiAiProvider
+from anki_addons_dataset.common.data_types import AiModel
 
 log: Logger = logging.getLogger(__name__)
 
@@ -18,6 +19,10 @@ PEAK_HOURS_DESCRIPTION: str = "01:00-04:00 and 06:00-10:00 UTC, Monday through F
 class DeepSeekAiProvider(OpenAiAiProvider):
     __domain: str = "deepseek.com"
     __balance_timeout_seconds: int = 30
+
+    def __init__(self, endpoint: str, api_key: str, model: AiModel, check_peak_hours: bool = True):
+        super().__init__(endpoint, api_key, model)
+        self.__check_peak_hours: bool = check_peak_hours
 
     @staticmethod
     def owns(endpoint: str) -> bool:
@@ -51,7 +56,7 @@ class DeepSeekAiProvider(OpenAiAiProvider):
 
     def response(self, prompt: AiPrompt, instructions: Optional[AiInstructions] = None) -> Optional[AiResponseText]:
         now_utc: datetime = datetime.now(timezone.utc)
-        if self.is_peak(now_utc):
+        if self.__check_peak_hours and self.is_peak(now_utc):
             raise RuntimeError(self.peak_hours_message(now_utc, None))
         return super().response(prompt, instructions)
 
