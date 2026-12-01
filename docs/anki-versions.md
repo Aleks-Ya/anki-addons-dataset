@@ -69,19 +69,22 @@ without reading addon data, such as the MCP server. `point_version` comes from `
   REPORT logs a warning. The rows of the history are not backfilled: the tag list carries no dates, so today's
   list would show releases that did not exist yet when an old snapshot was collected.
 - A snapshot with `tags.json` but no `releases.json` gets the table with every `release_date` null; REPORT logs
-  a warning.
+  it at INFO. The snapshots downloaded before `releases.json` was fetched (those before 2026-11-01) keep null
+  dates.
 
 Only the first page of releases is fetched. Anki had 88 releases in October 2026, about 14 more a year, so past
 100 the oldest releases fall off the page and their dates become null.
 
 **Adding the table or the dates to an existing snapshot.** DOWNLOAD skips every raw file that already exists, so
-re-running it on the snapshot's date fetches only what is missing:
+re-running it on the snapshot's date fetches what is missing. That is every missing raw file, not only `tags.json`
+and `releases.json`: it re-runs the whole collect, so an older snapshot would also get today's author pages, forum
+category topics, GitHub issue history and packages, which takes hours. Do it only for a snapshot that lacks nothing
+else, in practice the latest one:
 ```bash
-uv run anki-addons-dataset download -d 2026-10-01   # only fetches the missing tags.json and releases.json
-uv run anki-addons-dataset report -d 2026-10-01     # no parse needed
+uv run anki-addons-dataset download -d 2026-12-01   # fetches every missing raw file of the snapshot
+uv run anki-addons-dataset report -d 2026-12-01     # no parse needed
 uv run anki-addons-dataset bundle upload
 ```
 Use the same `--sample-addons` as the original download (none for a published snapshot): DOWNLOAD rewrites
-`1-raw/sample.json`. Add a missing `tags.json` to the latest snapshot only, for the reason above. A missing
-`releases.json` can be added to any snapshot that has `tags.json`: the rows still come from that snapshot's own
-tags, so newer releases add no rows.
+`1-raw/sample.json`. Add a missing `tags.json` to the latest snapshot only, for the reason above. For a missing
+`releases.json` alone, newer releases add no rows, because the rows still come from that snapshot's own tags.

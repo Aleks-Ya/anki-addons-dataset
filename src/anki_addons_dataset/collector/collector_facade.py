@@ -216,8 +216,7 @@ class CollectorFacade:
         raw_metadata: RawMetadata = raw_metadata_collector.read_metadata()
         anki_versions: Optional[list[AnkiRelease]] = AnkiVersionsCollector.read(snapshot_dir)
         if anki_versions is None:
-            log.warning(f"No Anki tags in {snapshot_dir.get_raw_dir()}, the anki_versions table is skipped. "
-                        f"Run the 'download -d {snapshot_date}' operation to fetch them.")
+            log.warning("No Anki tags in the snapshot, the anki_versions table is skipped")
         exporter_facade.export_all(addon_infos, AiTagVocabulary.definitions(), anki_versions,
                                    self.__review_rows(addon_infos), self.__package_rows(addon_infos),
                                    dataset_snapshot_metadata, raw_metadata)
