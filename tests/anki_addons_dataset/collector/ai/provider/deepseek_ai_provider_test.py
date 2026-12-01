@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 from unittest.mock import MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
 from freezegun import freeze_time
@@ -25,6 +26,7 @@ PROMPT: AiPrompt = AiPrompt("What is the capital of France?")
 MONDAY: str = "2026-09-28"
 SATURDAY: str = "2026-10-03"
 SUNDAY: str = "2026-10-04"
+FRIDAY: str = "2026-10-02"
 
 
 def __provider() -> DeepSeekAiProvider:
@@ -49,6 +51,26 @@ def test_weekday_peak_hours(time: str) -> None:
 @pytest.mark.parametrize("time", ["01:00:00", "09:59:59"])
 def test_weekend_is_never_peak(day: str, time: str) -> None:
     assert DeepSeekAiProvider.is_peak(__utc(day, time)) is False
+
+
+@pytest.mark.parametrize("day, time, start, end", [
+    (MONDAY, "01:30:00", "2026-09-28T04:00:00", "2026-09-28T06:00:00"),
+    (MONDAY, "06:30:00", "2026-09-28T10:00:00", "2026-09-29T01:00:00"),
+    (MONDAY, "12:30:00", "2026-09-28T12:30:00", "2026-09-29T01:00:00"),
+    (FRIDAY, "07:00:00", "2026-10-02T10:00:00", "2026-10-05T01:00:00"),
+])
+def test_next_off_peak(day: str, time: str, start: str, end: str) -> None:
+    assert DeepSeekAiProvider.next_off_peak(__utc(day, time)) == (
+        datetime.fromisoformat(start).replace(tzinfo=timezone.utc),
+        datetime.fromisoformat(end).replace(tzinfo=timezone.utc))
+
+
+def test_peak_hours_message_names_the_off_peak_window_in_local_time() -> None:
+    message: str = DeepSeekAiProvider.peak_hours_message(__utc(MONDAY, "06:30:00"), ZoneInfo("Europe/Moscow"))
+
+    assert message == ("DeepSeek peak hours (01:00-04:00 and 06:00-10:00 UTC, Monday through Friday): it is "
+                       "2026-09-28 09:30:00 MSK and the rate is double the off-peak one. Re-run the 'ai' operation "
+                       "in the next off-peak window, from 2026-09-28 13:00 MSK to 2026-09-29 04:00 MSK.")
 
 
 @pytest.mark.parametrize("endpoint", ["https://api.deepseek.com", "https://api.deepseek.com/",

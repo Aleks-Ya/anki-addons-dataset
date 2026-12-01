@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from logging import Logger
 from typing import Any, Optional
 from urllib.parse import urlparse
@@ -28,12 +28,31 @@ class DeepSeekAiProvider(OpenAiAiProvider):
     def is_peak(now_utc: datetime) -> bool:
         return now_utc.weekday() < 5 and (1 <= now_utc.hour < 4 or 6 <= now_utc.hour < 10)
 
+    @staticmethod
+    def next_off_peak(now_utc: datetime) -> tuple[datetime, datetime]:
+        hour: timedelta = timedelta(hours=1)
+        start: datetime = now_utc
+        while DeepSeekAiProvider.is_peak(start):
+            start = start.replace(minute=0, second=0, microsecond=0) + hour
+        end: datetime = start.replace(minute=0, second=0, microsecond=0)
+        while not DeepSeekAiProvider.is_peak(end):
+            end += hour
+        return start, end
+
+    @staticmethod
+    def peak_hours_message(now_utc: datetime, local_tz: Optional[tzinfo]) -> str:
+        start, end = DeepSeekAiProvider.next_off_peak(now_utc)
+        now_local: datetime = now_utc.astimezone(local_tz)
+        start_local: datetime = start.astimezone(local_tz)
+        end_local: datetime = end.astimezone(local_tz)
+        return (f"DeepSeek peak hours ({PEAK_HOURS_DESCRIPTION}): it is {now_local:%Y-%m-%d %H:%M:%S %Z} and the rate "
+                f"is double the off-peak one. Re-run the 'ai' operation in the next off-peak window, from "
+                f"{start_local:%Y-%m-%d %H:%M %Z} to {end_local:%Y-%m-%d %H:%M %Z}.")
+
     def response(self, prompt: AiPrompt, instructions: Optional[AiInstructions] = None) -> Optional[AiResponseText]:
         now_utc: datetime = datetime.now(timezone.utc)
         if self.is_peak(now_utc):
-            raise RuntimeError(f"DeepSeek peak hours ({PEAK_HOURS_DESCRIPTION}): "
-                               f"it is {now_utc.strftime('%Y-%m-%d %H:%M:%S')} UTC and the rate is double the "
-                               f"off-peak one. Re-run the 'ai' operation outside the peak hours.")
+            raise RuntimeError(self.peak_hours_message(now_utc, None))
         return super().response(prompt, instructions)
 
     def verify_access(self) -> Optional[str]:

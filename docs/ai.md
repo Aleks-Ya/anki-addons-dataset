@@ -63,5 +63,6 @@ anki-addons-dataset ai   # watch the per-snapshot hit/miss counts
 ## DeepSeek peak hours
 Against the default DeepSeek endpoint, `ai` refuses to run during DeepSeek's peak hours
 (01:00-04:00 and 06:00-10:00 UTC, Monday through Friday), when the rate is double the off-peak
-one, and fails with an error naming the window. Chinese public holidays are ignored: they only
-turn peak hours into off-peak ones, so the check never lets a peak-rate request through.
+one, and fails with an error naming the peak hours and the next off-peak window in the local
+timezone. Chinese public holidays are ignored: they only turn peak hours into off-peak ones, so the
+check never lets a peak-rate request through.
