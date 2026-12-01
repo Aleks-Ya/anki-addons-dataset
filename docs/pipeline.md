@@ -68,7 +68,7 @@ uvx --from anki-addons-dataset==1.3.0 anki-addons-dataset parse report  # pinned
 
 ## 3. Given steps on the current working source
 
-In the [virtual environment](../README-DEV.md#set-up-a-python-virtual-environment), `uv run` executes your working tree:
+In the [virtual environment](setup.md#set-up-a-python-virtual-environment), `uv run` executes your working tree:
 ```bash
 uv run anki-addons-dataset parse report
 ```

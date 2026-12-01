@@ -1,4 +1,11 @@
-# Integration tests
+# Testing
+
+## Unit tests
+Run locally: `uv run pytest`  
+Unit tests are automatically executed in GitHub Actions.  
+All external services are mocked, so the whole suite runs without network access.
+
+## Integration tests
 Live tests against AnkiWeb, GitHub, the Anki Forum and HuggingFace. They exist to catch upstream
 breakage that no code change causes — changed AnkiWeb markup, a changed GitHub API response shape, a
 changed Discourse timestamp format, changed HuggingFace auth behaviour.

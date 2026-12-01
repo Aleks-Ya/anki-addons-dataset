@@ -1,0 +1,48 @@
+# Release a new dataset version
+Create a new version of the HuggingFace dataset in one of two ways:
+
+- [From a PyPI release](#from-a-pypi-release): `uvx` runs the released package, no checkout needed.
+- [From sources](#from-sources): `uv run` runs the working tree.
+
+Both read the same config file (`~/.anki-addons-dataset.yaml`) and working directory. Finish with
+[After the upload](#after-the-upload).
+
+## From a PyPI release
+1. Check version: `uvx --refresh anki-addons-dataset info` (`--refresh` once, so a brand-new release is picked up,
+   see [Full run on a release version](pipeline.md#1-full-run-on-a-release-version-from-pypi))
+2. Only on a new machine or to rebuild the working directory from HuggingFace: `uvx anki-addons-dataset init`
+   (see step 3 under [From sources](#from-sources))
+3. Download new snapshot: `uvx anki-addons-dataset download -d 2026-01-01`
+4. Scan the packages: `uvx anki-addons-dataset scan`
+5. Buy the AI answers: `uvx anki-addons-dataset ai`
+6. Parse dataset: `uvx anki-addons-dataset parse`
+7. Generate reports: `uvx anki-addons-dataset report`
+8. Create a bundle: `uvx anki-addons-dataset bundle`
+9. Upload the bundle: `uvx anki-addons-dataset upload`
+
+Each step does what the same step under [From sources](#from-sources) does. To pin a release, run every command as
+`uvx --from anki-addons-dataset==X.Y.Z anki-addons-dataset ...`, so all steps run the same version.
+
+## From sources
+1. Upgrade Python packages: `./uv_update.sh`
+2. Check version: `uv run anki-addons-dataset info`
+3. Only on a new machine or to rebuild the working directory from HuggingFace: `uv run anki-addons-dataset init`
+   (moves the existing content of `~/anki-addons-dataset` into `backups/`, which is never pruned, then downloads
+   every published snapshot and package again, many GB; see [Logging](configuration.md#logging)). Skip it on the
+   machine that made the previous release or runs the [daily update](pipeline.md#daily-schedule): its working
+   directory is already current
+4. Download new snapshot: `uv run anki-addons-dataset download -d 2026-01-01` (creates `~/anki-addons-dataset/history/2026-01-01/1-raw`)
+5. Scan the packages: `uv run anki-addons-dataset scan` (fills `~/anki-addons-dataset/history/YYYY-MM-DD/1-raw/6-scan/scan-cache.jsonl`, needs a running `clamd`, takes about 45 minutes, see [Malware scan](addon-packages.md#malware-scan))
+6. Buy the AI answers: `uv run anki-addons-dataset ai` (fills `~/anki-addons-dataset/history/YYYY-MM-DD/1-raw/4-ai/ai-cache.jsonl`
+   of every snapshot, costs money, see [AI summaries and tags](ai.md)). Older snapshots reuse the cached answers, so
+   only the new snapshot's changed addons are paid for, unless a prompt or the model changed since the last release:
+   then it buys the answers for the whole history, which `parse` needs to keep the AI fields of older snapshots
+7. Parse dataset: `uv run anki-addons-dataset parse` (writes `~/anki-addons-dataset/history/YYYY-MM-DD/addon-infos.json` and `2-stage`)
+8. Generate reports: `uv run anki-addons-dataset report` (creates `~/anki-addons-dataset/history/YYYY-MM-DD/3-final`)
+9. Create a bundle: `uv run anki-addons-dataset bundle` (creates `~/anki-addons-dataset/bundle`)
+10. Upload the bundle: `uv run anki-addons-dataset upload` (syncs `~/anki-addons-dataset/bundle` to HuggingFace)
+
+## After the upload
+1. Restart the visualization space: https://huggingface.co/spaces/Ya-Alex/anki-addons
+   (its startup log warns about `HF_TOKEN`, see [HuggingFace Spaces](huggingface.md#huggingface-spaces))
+2. Post on Anki Forum: https://forums.ankiweb.net/t/anki-addons-dataset-a-detailed-list-of-addons/63090
