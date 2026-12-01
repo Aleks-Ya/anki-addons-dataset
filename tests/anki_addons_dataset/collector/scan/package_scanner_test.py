@@ -1,3 +1,4 @@
+import logging
 from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import Mock
@@ -86,6 +87,22 @@ def test_scan_rescans_packages_scanned_with_an_older_database(working_dir: Worki
 
     assert ScanCacheIndex.read(snapshot_dir.get_scan_cache_file()) == {
         __NAME_A: PackageScan("1.5.4", 28181, ["Eicar-Test-Signature"])}
+
+
+def test_scan_logs_only_scans_with_the_current_database_as_already_scanned(
+        working_dir: WorkingDir, caplog: pytest.LogCaptureFixture):
+    snapshot_dir: SnapshotDir = __snapshot_dir(working_dir, "2026-11-01")
+    __add_package(snapshot_dir, 100, __NAME_A)
+    __add_package(snapshot_dir, 200, __NAME_B)
+    ScanCacheIndex.append(snapshot_dir.get_scan_cache_file(),
+                          {__NAME_A: PackageScan("1.5.4", 28180, []),
+                           __NAME_B: PackageScan("1.5.4", 28181, [])}, __SCANNED_AT)
+
+    with caplog.at_level(logging.INFO):
+        PackageScanner(__clamav_scanner(), ScanCacheIndex()).scan([snapshot_dir])
+
+    assert ("Packages already scanned with this database: 1 (copied from other snapshots: 0), to scan: 1"
+            in caplog.text)
 
 
 def test_scan_copies_a_result_from_another_snapshot(working_dir: WorkingDir):
