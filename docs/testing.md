@@ -13,7 +13,8 @@ They are **never executed in GitHub Actions**: `pytest.ini` sets `testpaths = te
 Requirements:
 - headless Chrome (resolved by Selenium Manager) for the AnkiWeb tests
 - a GitHub personal access token in `~/.github/token.txt` (see `github.token_file` in the config)
-- an AI API key in the file `ai.api_key_file` points at (the AI tests bill your account)
+- an AI API key in the file `ai.api_key_file` points at (the AI tests bill your account, at
+  DeepSeek's peak rate during [its peak hours](ai.md#deepseek-peak-hours): they skip the peak-hour check)
 - a write-capable HuggingFace token via `HF_TOKEN` or `hf auth login`
 - ClamAV with a running `clamd` daemon and a signature database at most 7 days old, for the scan tests
 

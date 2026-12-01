@@ -65,4 +65,6 @@ Against the default DeepSeek endpoint, `ai` refuses to run during DeepSeek's pea
 (01:00-04:00 and 06:00-10:00 UTC, Monday through Friday), when the rate is double the off-peak
 one, and fails with an error naming the peak hours and the next off-peak window in the local
 timezone. Chinese public holidays are ignored: they only turn peak hours into off-peak ones, so the
-check never lets a peak-rate request through.
+check never lets a peak-rate request through. The configuration file cannot switch the check off; only
+the integration tests do (`check_peak_hours=False` in `tests_integration/conftest.py`), so they run at
+any hour and may bill the peak rate.

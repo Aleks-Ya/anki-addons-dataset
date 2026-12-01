@@ -78,7 +78,9 @@ def missing_topic_id() -> TopicId:
 
 @pytest.fixture
 def integration_config(tmp_path: Path) -> AppConfig:
-    return dataclasses.replace(AppConfig.defaults(), working_dir=tmp_path)
+    defaults: AppConfig = AppConfig.defaults()
+    return dataclasses.replace(defaults, working_dir=tmp_path,
+                               ai=dataclasses.replace(defaults.ai, check_peak_hours=False))
 
 
 @pytest.fixture
