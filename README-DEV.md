@@ -5,7 +5,7 @@
 - [Testing](docs/testing.md) — unit tests, live integration tests and their requirements
 
 ## Running the pipeline
-- [Running the pipeline](docs/pipeline.md) — the steps, `-d`, release vs working source, sample runs, incremental download, the daily schedule
+- [Running the pipeline](docs/pipeline.md) — the steps, `-d`, release vs working source, sample runs, incremental download
 - [Configuration](docs/configuration.md) — config file, GitHub token, logging, browser timeouts
 - [AI summaries and tags](docs/ai.md) — the `ai` step, its cache and costs
 - [Anki versions](docs/anki-versions.md) — how addon version ranges are parsed, the `anki_versions` table

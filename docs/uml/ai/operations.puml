@@ -142,11 +142,4 @@ note right
     exits with 1, later steps do not run, the lock is released.
 end note
 
-legend left
-    Scheduled runs (docs/pipeline.md):
-    daily timer, 2nd–31st 11:00 UTC: **daily**
-    monthly timer, 1st 11:00 UTC: **info download -d today**,
-    then **scan ai parse report bundle upload** (every snapshot)
-endlegend
-
 @enduml

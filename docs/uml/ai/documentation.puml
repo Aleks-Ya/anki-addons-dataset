@@ -38,7 +38,6 @@ folder "anki-addons-dataset (repo)" as repo {
             3. Given steps on the current working source
             4. Sample run
             5. Incremental download
-            Daily schedule
         ]
         file configuration [
             **configuration.md**
