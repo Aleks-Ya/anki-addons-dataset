@@ -147,14 +147,15 @@ A failed daily run needs no cleanup (see [Incremental download](#5-incremental-d
 Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
 snapshots included, into `backups/`. Both runs need a running `clamd`. 11:00 UTC is outside
 [DeepSeek's peak hours](ai.md#deepseek-peak-hours), when the `ai` step fails. systemd user services often lack
-`~/.local/bin` on their `PATH`: write the full path that `command -v anki-addons-dataset` prints. Restart the
+`~/.local/bin` on their `PATH`, so the units give the full path (`%h` is the home directory): replace it if
+`command -v anki-addons-dataset` prints another one. Restart the
 [visualization Space](huggingface.md#huggingface-spaces) after a daily upload to show the new data.
 
 `~/.config/systemd/user/anki-addons-daily.service` and `anki-addons-daily.timer`:
 ```ini
 [Service]
 Type=oneshot
-ExecStart=anki-addons-dataset daily
+ExecStart=%h/.local/bin/anki-addons-dataset daily
 
 [Timer]
 OnCalendar=*-*-02..31 11:00 UTC
@@ -169,8 +170,8 @@ WantedBy=timers.target
 ```ini
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'anki-addons-dataset info download -d "$(date +%%F)"'
-ExecStart=anki-addons-dataset scan ai parse report bundle upload
+ExecStart=/bin/sh -c '%h/.local/bin/anki-addons-dataset info download -d "$(date +%%F)"'
+ExecStart=%h/.local/bin/anki-addons-dataset scan ai parse report bundle upload
 
 [Timer]
 OnCalendar=*-*-01 11:00 UTC
