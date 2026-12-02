@@ -91,7 +91,6 @@ Preserve what the files already do, so a re-generation diffs small:
    `collector/collector_facade.py` (`download_snapshot`: the base, the mode check, full vs incremental).
 3. It shows decisions and what each step reads and writes, not every call. Error terminations are colored
    with a `<<#FFD6D6>>` suffix (the `#color:` prefix is deprecated).
-4. The legend lists the systemd schedules of docs/pipeline.md.
 
 ### Diagram `docs/uml/ai/packages.puml`
 1. It uses the syntax of a deployment diagram.

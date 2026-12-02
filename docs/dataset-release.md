@@ -1,11 +1,31 @@
 # Release a new dataset version
-Create a new version of the HuggingFace dataset in one of two ways:
+The HuggingFace dataset gets two kinds of update:
 
-- [From a PyPI release](#from-a-pypi-release): `uvx` runs the released package, no checkout needed.
-- [From sources](#from-sources): `uv run` runs the working tree.
+- A [daily update](#daily-update): an incremental snapshot that replaces `latest/` only and gets no tag
+  (see [Versioning](dataset/versioning.md)).
+- A monthly release: a full snapshot that is added to `history/` and tagged, made in one of two ways:
+  - [From a PyPI release](#from-a-pypi-release): `uvx` runs the released package, no checkout needed.
+  - [From sources](#from-sources): `uv run` runs the working tree.
 
-Both read the same config file (`~/.anki-addons-dataset.yaml`) and working directory. Finish with
+All of them read the same config file (`~/.anki-addons-dataset.yaml`) and working directory. Finish with
 [After the upload](#after-the-upload).
+
+## Daily update
+It needs a finished earlier snapshot in the working directory, the base of the incremental download (after `init`,
+the newest restored monthly snapshot), a running `clamd`, and a time outside
+[DeepSeek's peak hours](ai.md#deepseek-peak-hours). Do not use `all` for it: it starts with `init`, which moves the
+working directory, the daily snapshots included, into `backups/`.
+
+1. Run the update: `uvx --refresh anki-addons-dataset daily` from a PyPI release, or
+   `uv run anki-addons-dataset daily` from sources. It runs `info download --incremental scan ai parse report bundle
+   upload` for today's snapshot; `-d 2026-12-02` names another date, which reaches every step
+2. If it fails, nothing needs cleaning up: run `daily` again with the same date, or resume after the step that
+   failed by naming the remaining steps with the date, e.g. `uv run anki-addons-dataset ai parse report bundle upload
+   -d 2026-12-02` after an `ai` failure in peak hours
+
+The upload replaces `latest/` on HuggingFace and points the `v{MAJOR}` branch at the new head without a tag, then
+deletes the older incremental snapshots from the working directory (see
+[Incremental download](pipeline.md#5-incremental-download)).
 
 ## From a PyPI release
 1. Check version: `uvx --refresh anki-addons-dataset info` (`--refresh` once, so a brand-new release is picked up,
@@ -29,7 +49,7 @@ Each step does what the same step under [From sources](#from-sources) does. To p
 3. Only on a new machine or to rebuild the working directory from HuggingFace: `uv run anki-addons-dataset init`
    (moves the existing content of `~/anki-addons-dataset` into `backups/`, which is never pruned, then downloads
    every published snapshot and package again, many GB; see [Logging](configuration.md#logging)). Skip it on the
-   machine that made the previous release or runs the [daily update](pipeline.md#daily-schedule): its working
+   machine that made the previous release or runs the [daily update](#daily-update): its working
    directory is already current
 4. Download new snapshot: `uv run anki-addons-dataset download -d 2026-01-01` (creates `~/anki-addons-dataset/history/2026-01-01/1-raw`)
 5. Scan the packages: `uv run anki-addons-dataset scan` (fills `~/anki-addons-dataset/history/YYYY-MM-DD/1-raw/6-scan/scan-cache.jsonl`, needs a running `clamd`, takes about 45 minutes, see [Malware scan](addon-packages.md#malware-scan))
@@ -45,4 +65,4 @@ Each step does what the same step under [From sources](#from-sources) does. To p
 ## After the upload
 1. Restart the visualization space: https://huggingface.co/spaces/Ya-Alex/anki-addons
    (its startup log warns about `HF_TOKEN`, see [HuggingFace Spaces](huggingface.md#huggingface-spaces))
-2. Post on Anki Forum: https://forums.ankiweb.net/t/anki-addons-dataset-a-detailed-list-of-addons/63090
+2. After a monthly release only, post on Anki Forum: https://forums.ankiweb.net/t/anki-addons-dataset-a-detailed-list-of-addons/63090

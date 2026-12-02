@@ -18,7 +18,7 @@ A single invocation runs the steps it is given, in that order:
 anki-addons-dataset info                                       # one step
 anki-addons-dataset init download -d 2026-01-01 scan ai parse  # several steps
 anki-addons-dataset all -d 2026-01-01                          # info init download scan ai parse report bundle upload
-anki-addons-dataset daily                                      # today's incremental update, see Daily schedule
+anki-addons-dataset daily                                      # today's incremental update, see Incremental download
 ```
 
 ## Snapshot date (`-d`)
@@ -117,7 +117,7 @@ uv run anki-addons-dataset download -d $(date +%F) --incremental
 uv run anki-addons-dataset daily   # info download --incremental scan ai parse report bundle upload
 ```
 
-[Daily schedule](#daily-schedule) runs `daily` from systemd.
+[Daily update](dataset-release.md#daily-update) lists the steps of a daily update.
 
 A snapshot left unfinished by a failed run is never a base, so it does not block the next day's run.
 Without a finished earlier snapshot, the incremental download refuses to start.
@@ -137,52 +137,3 @@ The new snapshot records the base date and the changed addon ids in `1-raw/incre
 deletes nothing: a successful `upload` then deletes every incremental snapshot older than the newest one,
 unfinished ones included, and keeps the newest finished snapshot as the next base. A failed step or upload
 deletes nothing, so the AI answers of an older snapshot are never lost. Full snapshots are never deleted.
-
-## Daily schedule
-`daily` updates `latest/`, and a full download on the 1st adds the monthly snapshot to `history/`. Only one run at a
-time works on the working directory: a run that finds `run.lock` held fails at once and is retried only by its
-timer's next firing. If both timers fire together, e.g. after downtime over the 1st, check the logs, and run a lost
-monthly update by hand with the two commands of its service.
-A failed daily run needs no cleanup (see [Incremental download](#5-incremental-download)).
-Do not schedule `all`: it starts with `init`, which moves the working directory, the daily
-snapshots included, into `backups/`. Both runs need a running `clamd`. 11:00 UTC is outside
-[DeepSeek's peak hours](ai.md#deepseek-peak-hours), when the `ai` step fails. systemd user services often lack
-`~/.local/bin` on their `PATH`, so the units give the full path (`%h` is the home directory): replace it if
-`command -v anki-addons-dataset` prints another one. Restart the
-[visualization Space](huggingface.md#huggingface-spaces) after a daily upload to show the new data.
-
-`~/.config/systemd/user/anki-addons-daily.service` and `anki-addons-daily.timer`:
-```ini
-[Service]
-Type=oneshot
-ExecStart=%h/.local/bin/anki-addons-dataset daily
-
-[Timer]
-OnCalendar=*-*-02..31 11:00 UTC
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-`~/.config/systemd/user/anki-addons-monthly.service` and `anki-addons-monthly.timer`; the second command has no
-`-d`, so it re-processes the whole history:
-```ini
-[Service]
-Type=oneshot
-ExecStart=/bin/sh -c '%h/.local/bin/anki-addons-dataset info download -d "$(date +%%F)"'
-ExecStart=%h/.local/bin/anki-addons-dataset scan ai parse report bundle upload
-
-[Timer]
-OnCalendar=*-*-01 11:00 UTC
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-```bash
-systemctl --user daemon-reload
-systemctl --user enable --now anki-addons-daily.timer anki-addons-monthly.timer
-loginctl enable-linger "$USER"   # keep the timers running without a login session
-```
