@@ -1,5 +1,5 @@
 {
-  "dataset_version": "2.0",
+  "dataset_version": "2.1",
   "tables": {
     "data": {
       "id": "int64",

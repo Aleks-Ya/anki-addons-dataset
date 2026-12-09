@@ -52,6 +52,10 @@ class AnkiForumTitleMatcher:
                 for addon_id, addon_candidates in candidates.items()}
 
     @classmethod
+    def is_question(cls, title: str) -> bool:
+        return bool(cls.__question.search(title))
+
+    @classmethod
     def __matching_titles(cls, topic_title: str, marked: bool, addons_by_title: dict[str, list[AddonId]],
                           titles: list[str]) -> list[str]:
         if not topic_title:

@@ -55,6 +55,9 @@ class SnapshotDir:
     def get_forum_topic_dir(self) -> Path:
         return self.get_raw_dir() / "3-forum" / "topic"
 
+    def get_forum_category_file(self) -> Path:
+        return self.get_raw_dir() / "3-forum" / "category" / "11.json"
+
     def get_incremental_file(self) -> Path:
         return self.get_raw_dir() / "incremental.json"
 

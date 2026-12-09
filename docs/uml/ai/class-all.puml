@@ -135,6 +135,7 @@ package "anki_addons_dataset" {
       class AnkiForumService
       class AnkiForumTopic
       class AnkiForumTitleMatcher
+      class AnkiForumLinkMatcher
       class AnkiForumTopicDiscoverer
       class AnkiForumTopicSelector
     }
@@ -343,8 +344,11 @@ AnkiForumTopicSelector --> Overrider
 AnkiForumTopicSelector --> UrlParser
 AnkiForumTopicDiscoverer --> AnkiForumService
 AnkiForumTopicDiscoverer --> AnkiForumTitleMatcher
+AnkiForumTopicDiscoverer --> AnkiForumLinkMatcher
 AnkiForumTopicDiscoverer --> AnkiForumTopic
 AnkiForumTopicDiscoverer --> AiForumVerifier
+AnkiForumLinkMatcher --> AnkiForumTitleMatcher
+AnkiForumLinkMatcher --> UrlParser
 AnkiForumService --> AnkiForumTopicContent
 GithubService --> GithubRestClient
 GithubService --> RepoHandler

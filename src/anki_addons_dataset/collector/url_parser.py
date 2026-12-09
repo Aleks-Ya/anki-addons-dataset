@@ -2,8 +2,8 @@ import re
 from re import Match
 from typing import Optional
 
-from anki_addons_dataset.common.data_types import URL, GithubLink, GithubRepo, GithubRepoName, GithubUserName, \
-    GithubUser
+from anki_addons_dataset.common.data_types import AddonId, URL, GithubLink, GithubRepo, GithubRepoName, \
+    GithubUserName, GithubUser
 
 
 class UrlParser:
@@ -17,6 +17,11 @@ class UrlParser:
     def find_anki_forum_links(links: list[URL]) -> list[URL]:
         parsed_links: list[Optional[URL]] = [UrlParser.__parse_anki_forum_url(URL(link)) for link in links]
         return [link for link in parsed_links if link is not None]
+
+    @staticmethod
+    def find_ankiweb_addon_ids(links: list[URL]) -> list[AddonId]:
+        matches: list[Optional[Match[str]]] = [re.search(r"ankiweb\.net/shared/info/(\d+)", link) for link in links]
+        return sorted({AddonId(int(match.group(1))) for match in matches if match is not None})
 
     @staticmethod
     def parse_github_url(url: URL) -> Optional[GithubLink]:

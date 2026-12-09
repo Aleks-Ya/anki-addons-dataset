@@ -2,6 +2,11 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.1
+A new `forum.topic_source` value, `topic_link`: a forum Add-ons topic the addon page does not link, whose first post
+links the addon's AnkiWeb page, posted by the addon's author or confirmed by a large language model. Snapshots downloaded
+before 2.1 saved only the topics their addons link and the title-match candidates, so they get it for those only.
+
 ## 2.0
 Package file names hold the full SHA-256 of the file instead of its first 12 characters:
 `packages/{addon_id}/{min point version}-{updated}-{sha256}.ankiaddon`, and so does `file_name` in the `packages`
