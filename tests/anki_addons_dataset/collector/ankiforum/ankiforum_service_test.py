@@ -29,6 +29,12 @@ def test_get_last_posted_at_none(anki_forum_service: AnkiForumService, discourse
     method_object.assert_called_once_with(topic_slug, topic_id, override_request_kwargs={"allow_redirects": True})
 
 
+def test_is_topic_cached(anki_forum_service: AnkiForumService, snapshot_dir: SnapshotDir):
+    (snapshot_dir.get_forum_topic_dir() / "1.json").write_text("{}")
+    (snapshot_dir.get_forum_topic_dir() / "2.json").write_text("None")
+    assert [anki_forum_service.is_topic_cached(TopicId(topic_id)) for topic_id in [1, 2, 3]] == [True, True, False]
+
+
 def test_get_last_posted_at_offline(snapshot_dir: SnapshotDir, discourse_client: DiscourseClient,
                                     topic_slug: TopicSlug, topic_id: TopicId):
     offline: bool = True

@@ -52,6 +52,9 @@ class AnkiForumService:
         return AnkiForumTopicContent(topic_dict['title'], created_by, int(topic_dict.get('posts_count', len(posts))),
                                      posts)
 
+    def is_topic_cached(self, topic_id: TopicId) -> bool:
+        return (self.__topic / f"{topic_id}.json").exists()
+
     def get_category_topics(self) -> list[AnkiForumCategoryTopic]:
         if not self.__category_file.exists():
             if self.__offline:
