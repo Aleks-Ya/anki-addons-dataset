@@ -1,6 +1,17 @@
 from anki_addons_dataset.collector.url_parser import UrlParser
 from anki_addons_dataset.common.data_types import URL, GithubLink, GithubRepo, GithubUser, GithubUserName, \
-    GithubRepoName
+    GithubRepoName, AddonId
+
+
+def test_find_ankiweb_addon_ids():
+    links: list[URL] = [
+        URL("https://ankiweb.net/shared/info/237169833"),
+        URL("https://ankiweb.net/shared/info/1766024579?cb=1"),
+        URL("https://ankiweb.net/shared/info/237169833"),
+        URL("https://ankiweb.net/shared/decks"),
+        URL("https://forums.ankiweb.net/t/ankirestart/34465"),
+    ]
+    assert UrlParser.find_ankiweb_addon_ids(links) == [AddonId(237169833), AddonId(1766024579)]
 
 
 def test_find_github_links():

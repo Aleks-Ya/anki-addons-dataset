@@ -61,6 +61,25 @@ class IncrementalSeeder:
                  f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "
                  f"{len(changed_topics)} topics linked by changed addons are fetched")
 
+    def seed_forum_category(self) -> None:
+        previous_bumps: dict[int, Optional[str]] = self.__category_bumps(self.__previous_snapshot_dir)
+        current_bumps: dict[int, Optional[str]] = self.__category_bumps(self.__snapshot_dir)
+        unbumped: list[int] = sorted(topic_id for topic_id, bumped_at in current_bumps.items()
+                                     if bumped_at is not None and previous_bumps.get(topic_id) == bumped_at)
+        previous_topic_dir: Path = self.__previous_snapshot_dir.get_forum_topic_dir()
+        topic_files: list[Path] = [previous_topic_dir / f"{topic_id}.json" for topic_id in unbumped]
+        copied_count: int = self.__copy([file for file in topic_files if file.is_file()],
+                                        self.__snapshot_dir.get_forum_topic_dir())
+        log.info(f"Copied {copied_count} unbumped forum category topics from "
+                 f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}")
+
+    @staticmethod
+    def __category_bumps(snapshot_dir: SnapshotDir) -> dict[int, Optional[str]]:
+        category_file: Path = snapshot_dir.get_forum_category_file()
+        if not category_file.is_file():
+            return {}
+        return {topic['id']: topic.get('bumped_at') for topic in json.loads(category_file.read_text())}
+
     @staticmethod
     def __copy(files: list[Path], dest_dir: Path) -> int:
         dest_dir.mkdir(parents=True, exist_ok=True)

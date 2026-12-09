@@ -44,9 +44,9 @@ class AddonInfosCollector:
         github_enriched_addon_infos: AddonInfos = self.__github_enricher.enrich(addons_infos)
         anki_forum_enriched_addon_infos: AddonInfos = self.__anki_forum_enricher.enrich(github_enriched_addon_infos)
         log.info("All addons are enriched")
-        discovered_addon_infos: AddonInfos = self.__anki_forum_topic_discoverer.discover(
-            anki_forum_enriched_addon_infos)
-        return self.__author_resolver.resolve(discovered_addon_infos, author_items)
+        author_resolved_addon_infos: AddonInfos = self.__author_resolver.resolve(
+            anki_forum_enriched_addon_infos, author_items)
+        return self.__anki_forum_topic_discoverer.discover(author_resolved_addon_infos)
 
     def __get_addon_infos(self, addon_headers: list[AddonHeader], enqueue: bool) -> AddonInfos:
         addon_infos: list[AddonInfo] = []

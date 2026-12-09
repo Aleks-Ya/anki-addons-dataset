@@ -7,7 +7,7 @@ SnapshotDate = NewType("SnapshotDate", date)
 ReportDate = NewType("ReportDate", datetime)
 ScriptVersion = NewType("ScriptVersion", str)
 DatasetVersion = NewType("DatasetVersion", str)
-DATASET_VERSION: DatasetVersion = DatasetVersion("2.0")
+DATASET_VERSION: DatasetVersion = DatasetVersion("2.1")
 AddonId = NewType("AddonId", int)
 AddonTitle = NewType("AddonTitle", str)
 AddonRating = NewType("AddonRating", int)
@@ -79,6 +79,7 @@ class AnkiForumTopicSource(StrEnum):
     AI = "ai"
     MOST_LINKED = "most_linked"
     TITLE_MATCH = "title_match"
+    TOPIC_LINK = "topic_link"
 
 
 class ForkEvidence(StrEnum):

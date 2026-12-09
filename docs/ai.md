@@ -34,8 +34,17 @@ post and up to three posts that link the addon. It asks whether this is the addo
 the addon is announced or supported there. A `no` drops the topic, so the addon has no forum data. A
 `yes` exports `forum.topic_source` as `ai`. With no cached answer the topic stays, as `most_linked`.
 
-An addon that still has no topic may have one its page does not link. `download` saves the titles of
-the forum's Add-ons category, and `AnkiForumTitleMatcher` matches them to addon titles, dropping question-like
+An addon that still has no topic may have one its page does not link. `download` saves the topics of the forum's
+Add-ons category, and authors who don't link the forum from AnkiWeb often link AnkiWeb from their forum post.
+`AnkiForumLinkMatcher` takes every topic whose first post links an addon without a topic. The topic is attached with
+no request when its first post links only this addon, the title is not a question, and the post is by a known forum
+user of the addon's author group: the creator of a topic one of its addons links from the Contact Author button or an
+override, or the owner of one of its GitHub repos. Otherwise one more request with its own instructions asks whether
+the topic is the addon's own, trying the author's topics first and stopping at the first `yes`. Both export
+`forum.topic_source` as `topic_link`; a `no` or no cached answer attaches nothing.
+
+The addons still without a topic go on to the titles: `AnkiForumTitleMatcher` matches the category topics not yet
+attached to addon titles, dropping question-like
 titles unless they carry a support marker such as `[Official thread]`. A marked topic with no close match gets a
 shortlist of the 3 closest addons. Each candidate costs one more request with its own instructions, which ask
 whether the topic is the addon's own despite the missing link, trying marked topics first and stopping at the

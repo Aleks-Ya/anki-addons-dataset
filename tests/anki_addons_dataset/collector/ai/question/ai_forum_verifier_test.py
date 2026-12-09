@@ -118,3 +118,25 @@ def test_verify_title_match_has_its_own_instructions():
     AiForumVerifier(link_provider).verify(__addon_info(), forum_url, __topic())
     assert "does not link this topic" in title_provider.instructions
     assert title_provider.instructions != link_provider.instructions
+
+
+@pytest.mark.parametrize("response, exp_answer", [
+    ("yes", AiForumAnswer(True)),
+    ("no", AiForumAnswer(False)),
+    (None, None),
+])
+def test_verify_topic_link_answer(response: Optional[str], exp_answer: Optional[AiForumAnswer]):
+    provider: RecordingAiProvider = RecordingAiProvider(AiResponseText(response) if response else None)
+    assert AiForumVerifier(provider).verify_topic_link(__addon_info(), __topic()) == exp_answer
+    assert "<forum_link_texts>None.</forum_link_texts>" in provider.prompt
+
+
+def test_verify_topic_link_has_its_own_instructions():
+    topic_link_provider: RecordingAiProvider = RecordingAiProvider(AiResponseText("yes"))
+    title_provider: RecordingAiProvider = RecordingAiProvider(AiResponseText("yes"))
+    link_provider: RecordingAiProvider = RecordingAiProvider(AiResponseText("yes"))
+    AiForumVerifier(topic_link_provider).verify_topic_link(__addon_info(), __topic())
+    AiForumVerifier(title_provider).verify_title_match(__addon_info(), __topic())
+    AiForumVerifier(link_provider).verify(__addon_info(), forum_url, __topic())
+    assert "the first post of the topic links the addon's AnkiWeb page" in topic_link_provider.instructions
+    assert topic_link_provider.instructions not in (title_provider.instructions, link_provider.instructions)

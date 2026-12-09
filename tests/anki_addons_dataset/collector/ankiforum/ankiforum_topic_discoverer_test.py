@@ -8,8 +8,10 @@ from pydiscourse.exceptions import DiscourseClientError
 from anki_addons_dataset.collector.ai.question.ai_forum_verifier import AiForumAnswer, AiForumVerifier
 from anki_addons_dataset.collector.ankiforum.ankiforum_service import AnkiForumService
 from anki_addons_dataset.collector.ankiforum.ankiforum_topic_discoverer import AnkiForumTopicDiscoverer
+from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AddonTitle, AnkiForumCategoryTopic, \
-    AnkiForumInfo, AnkiForumTopicContent, AnkiForumTopicSource, LastPostedAt, PostsCount, TopicId, TopicSlug, URL
+    AnkiForumInfo, AnkiForumPost, AnkiForumTopicContent, AnkiForumTopicSource, LastPostedAt, PostsCount, TopicId, \
+    TopicSlug, URL
 
 marked_topic: AnkiForumCategoryTopic = AnkiForumCategoryTopic(
     TopicId(1), TopicSlug("image-search-official"), "Image Search [Official Thread]", PostsCount(2))
@@ -126,3 +128,77 @@ def test_download_survives_a_deleted_topic(anki_forum_service: Mock, addon_info:
     anki_forum_service.get_topic_content.side_effect = [DiscourseClientError("gone"), content]
     AnkiForumTopicDiscoverer(anki_forum_service, None).discover(__addon_infos(addon_info))
     assert anki_forum_service.get_topic_content.call_count == 2
+
+
+def test_download_fetches_every_category_topic(anki_forum_service: Mock, addon_info: AddonInfo):
+    forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
+                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR)
+    AnkiForumTopicDiscoverer(anki_forum_service, None, True).discover(__addon_infos(addon_info, forum))
+    fetched: set[int] = {call.args[1] for call in anki_forum_service.get_topic_content.call_args_list}
+    assert fetched == {1, 2}
+
+
+def test_download_seeds_unbumped_topics_before_fetching(anki_forum_service: Mock, addon_info: AddonInfo):
+    seeder: Mock = Mock(spec=IncrementalSeeder)
+    seeder.seed_forum_category.side_effect = lambda: anki_forum_service.get_topic_content.assert_not_called()
+    AnkiForumTopicDiscoverer(anki_forum_service, None, True, seeder).discover(__addon_infos(addon_info))
+    seeder.seed_forum_category.assert_called_once()
+    assert anki_forum_service.get_topic_content.call_count == 2
+
+
+def __linking_content(creator: str, addon_ids: list[int]) -> AnkiForumTopicContent:
+    links: list[URL] = [URL(f"https://ankiweb.net/shared/info/{addon_id}") for addon_id in addon_ids]
+    return AnkiForumTopicContent("Image Search [Official Thread]", creator, 2,
+                                 [AnkiForumPost(1, creator, "My addon", links)])
+
+
+def __contents(anki_forum_service: Mock, by_topic: dict[int, AnkiForumTopicContent]) -> None:
+    anki_forum_service.get_topic_content.side_effect = lambda slug, topic_id: by_topic.get(topic_id, content)
+
+
+def test_link_by_the_author_attaches_without_ai(anki_forum_service: Mock, addon_info: AddonInfo,
+                                                last_posted_at: LastPostedAt):
+    __contents(anki_forum_service, {1: __linking_content("john", [10])})
+    verifier: Mock = __verifier()
+    result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
+    assert result[0].forum == AnkiForumInfo(
+        URL("https://forums.ankiweb.net/t/image-search-official/1"), TopicSlug("image-search-official"), TopicId(1),
+        last_posted_at, PostsCount(2), AnkiForumTopicSource.TOPIC_LINK)
+    verifier.verify_topic_link.assert_not_called()
+    verifier.verify_title_match.assert_not_called()
+
+
+def test_link_by_an_unknown_user_asks_the_ai(anki_forum_service: Mock, addon_info: AddonInfo):
+    __contents(anki_forum_service, {2: __linking_content("someone", [10])})
+    verifier: Mock = __verifier()
+    verifier.verify_topic_link.return_value = AiForumAnswer(True)
+    result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
+    assert (result[0].forum.topic_id, result[0].forum.topic_source) == (2, AnkiForumTopicSource.TOPIC_LINK)
+    verifier.verify_title_match.assert_not_called()
+
+
+def test_rejected_link_falls_back_to_title_match(anki_forum_service: Mock, addon_info: AddonInfo):
+    __contents(anki_forum_service, {2: __linking_content("someone", [10])})
+    verifier: Mock = __verifier(AiForumAnswer(True))
+    verifier.verify_topic_link.return_value = AiForumAnswer(False)
+    result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
+    assert (result[0].forum.topic_id, result[0].forum.topic_source) == (1, AnkiForumTopicSource.TITLE_MATCH)
+
+
+def test_link_verifier_failure_names_the_addon(anki_forum_service: Mock, addon_info: AddonInfo):
+    __contents(anki_forum_service, {2: __linking_content("someone", [10])})
+    verifier: Mock = __verifier()
+    verifier.verify_topic_link.side_effect = ValueError("boom")
+    with pytest.raises(RuntimeError, match="Cannot verify forum topic 2 of addon: 10"):
+        AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
+
+
+def test_linked_topic_is_not_a_title_candidate(anki_forum_service: Mock, addon_info: AddonInfo):
+    __contents(anki_forum_service, {1: __linking_content("john", [10])})
+    linked: AddonInfo = __addon_infos(addon_info)[0]
+    title_only: AddonInfo = replace(linked, header=replace(linked.header, id=AddonId(11)), github=None)
+    verifier: Mock = __verifier(AiForumAnswer(True))
+    result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(
+        AddonInfos([linked, title_only]))
+    assert [(info.forum.topic_id, info.forum.topic_source) for info in result] == [
+        (1, AnkiForumTopicSource.TOPIC_LINK), (2, AnkiForumTopicSource.TITLE_MATCH)]

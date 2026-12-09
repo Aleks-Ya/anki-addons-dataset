@@ -2,6 +2,7 @@ import copy
 import json
 from datetime import date
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -122,3 +123,40 @@ def test_seed_forum_copies_the_topics_only_unchanged_addons_link(previous_dir: S
     assert sorted(file.name for file in topic_dir.iterdir()) == ["1.json", "2.json"]
     assert (topic_dir / "1.json").read_text() == "current 1"
     assert (topic_dir / "2.json").read_text() == "None"
+
+
+def __write_category(snapshot_dir: SnapshotDir, bumps: dict[int, Optional[str]]) -> None:
+    category_file: Path = snapshot_dir.get_forum_category_file()
+    category_file.parent.mkdir(parents=True, exist_ok=True)
+    category_file.write_text(json.dumps([{"id": topic_id, "bumped_at": bumped_at}
+                                         for topic_id, bumped_at in bumps.items()]))
+
+
+def test_seed_forum_category_copies_the_unbumped_topics(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    __write_category(previous_dir, {1: "2026-01-01", 2: "2026-01-01", 3: "2026-01-01", 4: None, 6: "2026-01-01"})
+    __write_category(current_dir, {1: "2026-01-01", 2: "2026-01-01", 3: "2026-01-02", 4: None, 5: "2026-01-02",
+                                   6: "2026-01-01"})
+    previous_topic_dir: Path = previous_dir.get_forum_topic_dir()
+    previous_topic_dir.mkdir(parents=True)
+    for topic_id in [1, 3, 4, 5]:
+        (previous_topic_dir / f"{topic_id}.json").write_text(f"previous {topic_id}")
+    (previous_topic_dir / "2.json").write_text("None")
+    topic_dir: Path = current_dir.get_forum_topic_dir()
+    topic_dir.mkdir(parents=True)
+    (topic_dir / "1.json").write_text("current 1")
+
+    IncrementalSeeder(previous_dir, current_dir).seed_forum_category()
+
+    assert sorted(file.name for file in topic_dir.iterdir()) == ["1.json", "2.json"]
+    assert (topic_dir / "1.json").read_text() == "current 1"
+    assert (topic_dir / "2.json").read_text() == "None"
+
+
+def test_seed_forum_category_without_a_previous_category(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    __write_category(current_dir, {1: "2026-01-01"})
+    previous_dir.get_forum_topic_dir().mkdir(parents=True)
+    (previous_dir.get_forum_topic_dir() / "1.json").write_text("previous 1")
+
+    IncrementalSeeder(previous_dir, current_dir).seed_forum_category()
+
+    assert list(current_dir.get_forum_topic_dir().iterdir()) == []
