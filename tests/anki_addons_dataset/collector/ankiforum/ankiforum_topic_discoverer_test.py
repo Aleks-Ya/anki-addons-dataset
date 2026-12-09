@@ -9,6 +9,7 @@ from anki_addons_dataset.collector.ai.question.ai_forum_verifier import AiForumA
 from anki_addons_dataset.collector.ankiforum.ankiforum_service import AnkiForumService
 from anki_addons_dataset.collector.ankiforum.ankiforum_topic_discoverer import AnkiForumTopicDiscoverer
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
+from anki_addons_dataset.collector.package.package_forum_links import PackageForumLinks, PackageTopicLink
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AddonTitle, AnkiForumCategoryTopic, \
     AnkiForumInfo, AnkiForumPost, AnkiForumTopicContent, AnkiForumTopicSource, LastPostedAt, PostsCount, TopicId, \
     TopicSlug, URL
@@ -204,3 +205,79 @@ def test_linked_topic_is_not_a_title_candidate(anki_forum_service: Mock, addon_i
         AddonInfos([linked, title_only]))
     assert [(info.forum.topic_id, info.forum.topic_source) for info in result] == [
         (1, AnkiForumTopicSource.TOPIC_LINK), (2, AnkiForumTopicSource.TITLE_MATCH)]
+
+
+def __package_links(*links: PackageTopicLink) -> Mock:
+    package_forum_links: Mock = Mock(spec=PackageForumLinks)
+    package_forum_links.topic_links.return_value = list(links)
+    return package_forum_links
+
+
+def __discover_with_packages(anki_forum_service: Mock, verifier: Mock, package_forum_links: Mock,
+                             addon_infos: AddonInfos) -> AddonInfos:
+    return AnkiForumTopicDiscoverer(anki_forum_service, verifier, package_forum_links=package_forum_links).discover(
+        addon_infos)
+
+
+def test_package_link_confirmed_by_ai_attaches_the_topic(anki_forum_service: Mock, addon_info: AddonInfo):
+    verifier: Mock = __verifier()
+    verifier.verify_package_link.side_effect = [AiForumAnswer(False), AiForumAnswer(True)]
+    package_forum_links: Mock = __package_links(PackageTopicLink(TopicId(1), 3, ["menu.py: support"]),
+                                                PackageTopicLink(TopicId(2), 1, ["help.md: report"]))
+    result: AddonInfos = __discover_with_packages(anki_forum_service, verifier, package_forum_links,
+                                                  __addon_infos(addon_info))
+    assert (result[0].forum.topic_id, result[0].forum.topic_source) == (2, AnkiForumTopicSource.PACKAGE_LINK)
+    assert [call.kwargs["contexts"] for call in verifier.verify_package_link.call_args_list] == [
+        ["menu.py: support"], ["help.md: report"]]
+    package_forum_links.topic_links.assert_called_once_with(AddonId(10))
+    verifier.verify_title_match.assert_not_called()
+
+
+def test_package_link_outside_the_category_is_not_asked(anki_forum_service: Mock, addon_info: AddonInfo):
+    verifier: Mock = __verifier(None, None)
+    result: AddonInfos = __discover_with_packages(anki_forum_service, verifier,
+                                                  __package_links(PackageTopicLink(TopicId(99), 1, [])),
+                                                  __addon_infos(addon_info))
+    assert result[0].forum is None
+    verifier.verify_package_link.assert_not_called()
+
+
+def test_rejected_package_link_falls_back_to_title_match(anki_forum_service: Mock, addon_info: AddonInfo):
+    verifier: Mock = __verifier(AiForumAnswer(True))
+    verifier.verify_package_link.return_value = AiForumAnswer(False)
+    result: AddonInfos = __discover_with_packages(anki_forum_service, verifier,
+                                                  __package_links(PackageTopicLink(TopicId(2), 1, [])),
+                                                  __addon_infos(addon_info))
+    assert (result[0].forum.topic_id, result[0].forum.topic_source) == (1, AnkiForumTopicSource.TITLE_MATCH)
+
+
+def test_package_linked_topic_is_not_a_title_candidate(anki_forum_service: Mock, addon_info: AddonInfo):
+    package_linked: AddonInfo = __addon_infos(addon_info)[0]
+    title_only: AddonInfo = replace(package_linked, header=replace(package_linked.header, id=AddonId(11)))
+    package_forum_links: Mock = Mock(spec=PackageForumLinks)
+    package_forum_links.topic_links.side_effect = lambda addon_id: [PackageTopicLink(TopicId(1), 1, [])] \
+        if addon_id == 10 else []
+    verifier: Mock = __verifier(AiForumAnswer(True))
+    verifier.verify_package_link.return_value = AiForumAnswer(True)
+    result: AddonInfos = __discover_with_packages(anki_forum_service, verifier, package_forum_links,
+                                                  AddonInfos([package_linked, title_only]))
+    assert [(info.forum.topic_id, info.forum.topic_source) for info in result] == [
+        (1, AnkiForumTopicSource.PACKAGE_LINK), (2, AnkiForumTopicSource.TITLE_MATCH)]
+
+
+def test_package_link_is_not_read_for_an_addon_with_a_topic(anki_forum_service: Mock, addon_info: AddonInfo):
+    forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
+                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR)
+    package_forum_links: Mock = __package_links(PackageTopicLink(TopicId(1), 1, []))
+    __discover_with_packages(anki_forum_service, __verifier(), package_forum_links, __addon_infos(addon_info, forum))
+    package_forum_links.topic_links.assert_not_called()
+
+
+def test_package_verifier_failure_names_the_addon(anki_forum_service: Mock, addon_info: AddonInfo):
+    verifier: Mock = __verifier()
+    verifier.verify_package_link.side_effect = ValueError("boom")
+    discoverer: AnkiForumTopicDiscoverer = AnkiForumTopicDiscoverer(
+        anki_forum_service, verifier, package_forum_links=__package_links(PackageTopicLink(TopicId(2), 1, [])))
+    addon_infos: AddonInfos = __addon_infos(addon_info)
+    with pytest.raises(RuntimeError, match="Cannot verify forum topic 2 of addon: 10"):
+        discoverer.discover(addon_infos)

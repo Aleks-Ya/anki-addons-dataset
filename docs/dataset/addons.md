@@ -31,6 +31,8 @@ change between snapshots. `anki_web.other_items_count` is that N, shared decks i
   language model
 - `topic_link` (topic): a forum Add-ons topic the page does not link, whose first post links the addon's AnkiWeb page,
   posted by the addon's author or confirmed by a large language model
+- `package_link` (topic): a forum Add-ons topic the page does not link, but a file of the addon's newest package does,
+  confirmed by a large language model
 
 ## Shared repos
 Several addons can have the same `github` repo: a repo holding many addons, the same addon listed twice, or a fork

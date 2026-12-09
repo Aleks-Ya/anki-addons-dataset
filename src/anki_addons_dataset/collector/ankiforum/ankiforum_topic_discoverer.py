@@ -1,5 +1,6 @@
 import copy
 import logging
+from functools import partial
 from logging import Logger
 from typing import Callable, Optional
 
@@ -13,6 +14,7 @@ from anki_addons_dataset.collector.ankiforum.ankiforum_title_matcher import Anki
     AnkiForumTitleMatcher
 from anki_addons_dataset.collector.ankiforum.ankiforum_topic import AnkiForumTopic
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
+from anki_addons_dataset.collector.package.package_forum_links import PackageForumLinks
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AnkiForumCategoryTopic, \
     AnkiForumInfo, AnkiForumTopicContent, AnkiForumTopicSource
 
@@ -26,11 +28,13 @@ class AnkiForumTopicDiscoverer:
         {AnkiForumTopicSource.OVERRIDE, AnkiForumTopicSource.CONTACT_AUTHOR})
 
     def __init__(self, anki_forum_service: AnkiForumService, ai_forum_verifier: Optional[AiForumVerifier],
-                 fetch_all_topics: bool = False, seeder: Optional[IncrementalSeeder] = None):
+                 fetch_all_topics: bool = False, seeder: Optional[IncrementalSeeder] = None,
+                 package_forum_links: Optional[PackageForumLinks] = None):
         self.__anki_forum_service: AnkiForumService = anki_forum_service
         self.__ai_forum_verifier: Optional[AiForumVerifier] = ai_forum_verifier
         self.__fetch_all_topics: bool = fetch_all_topics
         self.__seeder: Optional[IncrementalSeeder] = seeder
+        self.__package_forum_links: Optional[PackageForumLinks] = package_forum_links
 
     def discover(self, addon_infos: AddonInfos) -> AddonInfos:
         topics: list[AnkiForumCategoryTopic] = self.__anki_forum_service.get_category_topics()
@@ -41,7 +45,9 @@ class AnkiForumTopicDiscoverer:
             self.__download(addon_infos, topics)
             return addon_infos
         linked_addon_infos: AddonInfos = self.__attach_linked(addon_infos, topics, self.__ai_forum_verifier)
-        return self.__attach_title_matched(linked_addon_infos, topics, self.__ai_forum_verifier)
+        package_linked_addon_infos: AddonInfos = self.__attach_package_linked(
+            linked_addon_infos, topics, self.__ai_forum_verifier)
+        return self.__attach_title_matched(package_linked_addon_infos, topics, self.__ai_forum_verifier)
 
     def __download(self, addon_infos: AddonInfos, topics: list[AnkiForumCategoryTopic]) -> None:
         if self.__seeder is not None:
@@ -104,6 +110,31 @@ class AnkiForumTopicDiscoverer:
                                                  contents[candidate.topic.id]):
                 return copy.replace(addon_info,
                                     forum=self.__forum_info(candidate.topic, AnkiForumTopicSource.TOPIC_LINK))
+        return addon_info
+
+    def __attach_package_linked(self, addon_infos: AddonInfos, topics: list[AnkiForumCategoryTopic],
+                                verifier: AiForumVerifier) -> AddonInfos:
+        if self.__package_forum_links is None:
+            return addon_infos
+        category: dict[int, AnkiForumCategoryTopic] = {topic.id: topic for topic in topics}
+        result: list[AddonInfo] = [
+            self.__attach_package(addon_info, self.__package_forum_links, category, verifier)
+            if addon_info.forum is None else addon_info for addon_info in addon_infos]
+        self.__log_attached("package link", addon_infos, result)
+        return AddonInfos(result)
+
+    def __attach_package(self, addon_info: AddonInfo, package_forum_links: PackageForumLinks,
+                         category: dict[int, AnkiForumCategoryTopic], verifier: AiForumVerifier) -> AddonInfo:
+        for link in package_forum_links.topic_links(addon_info.header.id):
+            topic: Optional[AnkiForumCategoryTopic] = category.get(link.topic_id)
+            if topic is None:
+                continue
+            content: Optional[AnkiForumTopicContent] = self.__anki_forum_service.get_topic_content(
+                topic.slug, topic.id)
+            if content is not None and self.__is_own(
+                    partial(verifier.verify_package_link, contexts=link.contexts), addon_info, topic, content):
+                return copy.replace(addon_info,
+                                    forum=self.__forum_info(topic, AnkiForumTopicSource.PACKAGE_LINK))
         return addon_info
 
     def __attach_title_matched(self, addon_infos: AddonInfos, topics: list[AnkiForumCategoryTopic],

@@ -43,6 +43,13 @@ override, or the owner of one of its GitHub repos. Otherwise one more request wi
 the topic is the addon's own, trying the author's topics first and stopping at the first `yes`. Both export
 `forum.topic_source` as `topic_link`; a `no` or no cached answer attaches nothing.
 
+Some addons link their support topic only from their own code, such as a "report a bug" menu item.
+`PackageForumLinks` reads the forum links in the text files of the addon's newest package (the newest file of its
+highest branch), and the links to Add-ons category topics become candidates, the most linked first. Code also links
+development threads (porting notes, API questions, Anki bug reports), so every candidate costs one more request with
+its own instructions, showing the file and the text around each link, until the first `yes`. A `yes` exports
+`forum.topic_source` as `package_link`; a `no` or no cached answer attaches nothing.
+
 The addons still without a topic go on to the titles: `AnkiForumTitleMatcher` matches the category topics not yet
 attached to addon titles, dropping question-like
 titles unless they carry a support marker such as `[Official thread]`. A marked topic with no close match gets a

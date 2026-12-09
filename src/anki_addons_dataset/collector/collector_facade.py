@@ -47,6 +47,7 @@ from anki_addons_dataset.collector.package.package_cache_index import PackageCac
 from anki_addons_dataset.collector.package.package_client import PackageClient
 from anki_addons_dataset.collector.package.package_collector import PackageCollector
 from anki_addons_dataset.collector.package.package_enricher import PackageEnricher
+from anki_addons_dataset.collector.package.package_forum_links import PackageForumLinks
 from anki_addons_dataset.collector.raw_metadata_collector import RawMetadataCollector
 from anki_addons_dataset.collector.scan.clamav_scanner import ClamavScanner
 from anki_addons_dataset.collector.scan.package_scanner import PackageScanner
@@ -298,7 +299,7 @@ class CollectorFacade:
         max_addons: Optional[int] = SampleCollector(snapshot_dir).effective_addons(
             self.__config.sample.addons) if offline else self.__config.sample.addons
         anki_forum_topic_discoverer: AnkiForumTopicDiscoverer = AnkiForumTopicDiscoverer(
-            anki_forum_service, ai_forum_verifier, max_addons is None, seeder)
+            anki_forum_service, ai_forum_verifier, max_addons is None, seeder, PackageForumLinks(snapshot_dir))
         addon_infos_collector: AddonInfosCollector = AddonInfosCollector(
             ankiweb_service, github_enricher, anki_forum_enricher, anki_forum_topic_discoverer,
             AuthorResolver(overrider), max_addons, seeder)

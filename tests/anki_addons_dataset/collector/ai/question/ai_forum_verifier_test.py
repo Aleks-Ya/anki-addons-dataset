@@ -140,3 +140,26 @@ def test_verify_topic_link_has_its_own_instructions():
     AiForumVerifier(link_provider).verify(__addon_info(), forum_url, __topic())
     assert "the first post of the topic links the addon's AnkiWeb page" in topic_link_provider.instructions
     assert topic_link_provider.instructions not in (title_provider.instructions, link_provider.instructions)
+
+
+@pytest.mark.parametrize("response, exp_answer", [
+    ("yes", AiForumAnswer(True)),
+    ("no", AiForumAnswer(False)),
+    (None, None),
+])
+def test_verify_package_link_answer(response: Optional[str], exp_answer: Optional[AiForumAnswer]):
+    provider: RecordingAiProvider = RecordingAiProvider(AiResponseText(response) if response else None)
+    contexts: list[str] = ["menu.py: url = 'https://forums.ankiweb.net/t/video-fix/3359'", "config.md: report bugs"]
+    assert AiForumVerifier(provider).verify_package_link(__addon_info(), __topic(), contexts) == exp_answer
+    assert ("<forum_link_texts>menu.py: url = 'https://forums.ankiweb.net/t/video-fix/3359'; config.md: report bugs"
+            "</forum_link_texts>") in provider.prompt
+
+
+def test_verify_package_link_has_its_own_instructions():
+    providers: list[RecordingAiProvider] = [RecordingAiProvider(AiResponseText("yes")) for _ in range(4)]
+    AiForumVerifier(providers[0]).verify_package_link(__addon_info(), __topic(), [])
+    AiForumVerifier(providers[1]).verify_topic_link(__addon_info(), __topic())
+    AiForumVerifier(providers[2]).verify_title_match(__addon_info(), __topic())
+    AiForumVerifier(providers[3]).verify(__addon_info(), forum_url, __topic())
+    assert "a file of the addon's own package does" in providers[0].instructions
+    assert len({provider.instructions for provider in providers}) == 4
