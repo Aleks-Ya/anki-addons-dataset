@@ -109,8 +109,11 @@ skips it, so a partial dataset cannot reach HuggingFace.
 
 A daily update does not need every addon page again. `--incremental` reads the list page, compares it
 with the base's, the newest earlier snapshot whose download finished, and scrapes only the addons that
-changed: new ones, and those whose title, rating, Modified date or Anki version differs. The pages of
-the other addons and all author pages are copied from the base.
+changed: new ones, and those whose title, rating, Modified date or Anki version differs. An addon whose
+Modified date is no earlier than the day before the base's date is scraped again too: the list page shows
+no time, so an update later on the day of the base download would otherwise keep the base's page (the day
+of margin covers the time zone gap between the snapshot date and AnkiWeb's date). The pages of the other
+addons and all author pages are copied from the base.
 
 ```bash
 uv run anki-addons-dataset download -d $(date +%F) --incremental
