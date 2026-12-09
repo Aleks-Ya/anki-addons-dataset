@@ -54,8 +54,11 @@ class AnkiForumTopicDiscoverer:
             self.__seeder.seed_forum_category()
         targets: list[AnkiForumCategoryTopic] = topics if self.__fetch_all_topics \
             else self.__title_candidate_topics(addon_infos, topics)
-        log.info(f"Downloading {len(targets)} forum category topics")
-        for topic in targets:
+        missing: list[AnkiForumCategoryTopic] = [
+            topic for topic in targets if not self.__anki_forum_service.is_topic_cached(topic.id)]
+        log.info(f"Downloading {len(missing)} forum category topics ({len(targets) - len(missing)} already saved)")
+        for i, topic in enumerate(missing, start=1):
+            log.info(f"Downloading forum topic {topic.id} ({i}/{len(missing)})")
             try:
                 self.__anki_forum_service.get_topic_content(topic.slug, topic.id)
             except DiscourseClientError as e:

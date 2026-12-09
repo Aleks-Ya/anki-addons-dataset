@@ -1,3 +1,4 @@
+import logging
 from dataclasses import replace
 from typing import Optional
 from unittest.mock import Mock
@@ -28,6 +29,7 @@ def anki_forum_service(last_posted_at: LastPostedAt) -> Mock:
     service.get_topic_content.return_value = content
     service.get_last_posted_at.return_value = last_posted_at
     service.get_posts_count.return_value = PostsCount(2)
+    service.is_topic_cached.return_value = False
     return service
 
 
@@ -145,6 +147,16 @@ def test_download_seeds_unbumped_topics_before_fetching(anki_forum_service: Mock
     AnkiForumTopicDiscoverer(anki_forum_service, None, True, seeder).discover(__addon_infos(addon_info))
     seeder.seed_forum_category.assert_called_once()
     assert anki_forum_service.get_topic_content.call_count == 2
+
+
+def test_download_skips_saved_topics_and_logs_progress(anki_forum_service: Mock, addon_info: AddonInfo,
+                                                       caplog: pytest.LogCaptureFixture):
+    anki_forum_service.is_topic_cached.side_effect = lambda topic_id: topic_id == 2
+    with caplog.at_level(logging.INFO):
+        AnkiForumTopicDiscoverer(anki_forum_service, None, True).discover(__addon_infos(addon_info))
+    assert [call.args[1] for call in anki_forum_service.get_topic_content.call_args_list] == [1]
+    assert "Downloading 1 forum category topics (1 already saved)" in caplog.messages
+    assert "Downloading forum topic 1 (1/1)" in caplog.messages
 
 
 def __linking_content(creator: str, addon_ids: list[int]) -> AnkiForumTopicContent:
