@@ -189,8 +189,10 @@ def test_link_verifier_failure_names_the_addon(anki_forum_service: Mock, addon_i
     __contents(anki_forum_service, {2: __linking_content("someone", [10])})
     verifier: Mock = __verifier()
     verifier.verify_topic_link.side_effect = ValueError("boom")
+    discoverer: AnkiForumTopicDiscoverer = AnkiForumTopicDiscoverer(anki_forum_service, verifier)
+    addon_infos: AddonInfos = __addon_infos(addon_info)
     with pytest.raises(RuntimeError, match="Cannot verify forum topic 2 of addon: 10"):
-        AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
+        discoverer.discover(addon_infos)
 
 
 def test_linked_topic_is_not_a_title_candidate(anki_forum_service: Mock, addon_info: AddonInfo):
