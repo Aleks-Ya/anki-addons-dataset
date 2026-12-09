@@ -80,6 +80,7 @@ class AnkiForumTopicSource(StrEnum):
     MOST_LINKED = "most_linked"
     TITLE_MATCH = "title_match"
     TOPIC_LINK = "topic_link"
+    PACKAGE_LINK = "package_link"
 
 
 class ForkEvidence(StrEnum):
