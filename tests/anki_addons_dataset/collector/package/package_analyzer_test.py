@@ -3,7 +3,8 @@ from zipfile import ZipFile
 
 import pytest
 
-from anki_addons_dataset.collector.package.package_analyzer import PackageAnalysis, PackageAnalyzer
+from anki_addons_dataset.collector.package.package_analysis import PackageAnalysis
+from anki_addons_dataset.collector.package.package_analyzer import PackageAnalyzer
 from anki_addons_dataset.collector.package.package_client import PackageError
 from anki_addons_dataset.common.data_types import LanguageName, PackageLicenseSource, SpdxLicense
 
@@ -232,3 +233,16 @@ def test_analyze_keeps_an_unrecognized_license_file_and_falls_back_to_the_header
 
     assert (analysis.license, analysis.license_source, analysis.license_file) == \
            (SpdxLicense("GPL-3.0"), PackageLicenseSource.HEADER, "LICENSE")
+
+
+def test_analyze_reuses_the_analyses_of_an_earlier_run(tmp_path: Path):
+    cache_dir: Path = tmp_path / "cache"
+    package_file: Path = __package(tmp_path / "packages", {"__init__.py": __PYTHON, "LICENSE": __MIT})
+    first_run: PackageAnalyzer = PackageAnalyzer(cache_dir)
+    analysis: PackageAnalysis = first_run.analyze(package_file)
+    package_file.unlink()
+
+    second_run: PackageAnalyzer = PackageAnalyzer(cache_dir)
+
+    assert second_run.analyze(package_file) == analysis
+    assert (first_run.analyzed_count(), second_run.analyzed_count()) == (1, 0)

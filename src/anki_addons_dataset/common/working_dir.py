@@ -136,6 +136,9 @@ class WorkingDir:
     def get_backups_dir(self) -> Path:
         return self.__backups_dir
 
+    def get_cache_dir(self) -> Path:
+        return self.__working_dir_path / "cache"
+
     def get_snapshot_dir(self, snapshot_date: SnapshotDate) -> SnapshotDir:
         return SnapshotDir(self.__history_dir / snapshot_date.isoformat())
 

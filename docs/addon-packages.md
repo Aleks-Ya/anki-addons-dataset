@@ -42,6 +42,13 @@ Magika takes a few milliseconds per file, and a snapshot holds about 500k files,
 packages on one thread per CPU. One `PackageAnalyzer` serves the whole PARSE run and remembers each package by file
 name (which holds its hash), so a package hardlinked into several snapshots is analyzed once.
 
+`PackageAnalysisCache` keeps the analyses between runs in `<working_dir>/cache/package-analysis-<fingerprint>.jsonl`,
+so a daily PARSE analyzes only the day's new packages (about 12 minutes less for 4,800 packages). The fingerprint
+hashes the source of `PackageAnalyzer`, `PackageAnalysis`, `PackageLanguageNames` and `LicenseClassifier` and the
+Magika version and model: any change to them starts an empty cache and deletes the old file, so PARSE results always
+come from the current code. The cache is local: BUNDLE and UPLOAD never read it, and `init` moves it into `backups/`
+like any other top-level entry.
+
 ## How AnkiWeb serves a package
 This is the request Anki itself makes:
 

@@ -170,9 +170,10 @@ class CollectorFacade:
         return stats
 
     def parse_snapshots(self, snapshot_date: Optional[SnapshotDate]) -> None:
-        package_analyzer: PackageAnalyzer = PackageAnalyzer()
+        package_analyzer: PackageAnalyzer = PackageAnalyzer(self.__working_dir.get_cache_dir())
         for snapshot_dir in self.__selected_snapshot_dirs(snapshot_date):
             self.__parse_snapshot(snapshot_dir.snapshot_dir_to_snapshot_date(), package_analyzer)
+        log.info(f"Packages analysed (not in the package analysis cache): {package_analyzer.analyzed_count()}")
 
     def __parse_snapshot(self, snapshot_date: SnapshotDate, package_analyzer: PackageAnalyzer) -> None:
         log.info(f"===== Parse snapshot for {snapshot_date} =====")
