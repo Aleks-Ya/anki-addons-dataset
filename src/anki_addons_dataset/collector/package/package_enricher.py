@@ -6,7 +6,8 @@ from logging import Logger
 from pathlib import Path
 from typing import Optional
 
-from anki_addons_dataset.collector.package.package_analyzer import PackageAnalysis, PackageAnalyzer
+from anki_addons_dataset.collector.package.package_analysis import PackageAnalysis
+from anki_addons_dataset.collector.package.package_analyzer import PackageAnalyzer
 from anki_addons_dataset.collector.package.package_cache_index import PackageKey
 from anki_addons_dataset.collector.package.package_client import PackageError
 from anki_addons_dataset.collector.package.package_files import PackageFiles

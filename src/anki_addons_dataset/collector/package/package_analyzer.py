@@ -1,7 +1,10 @@
+import hashlib
+import inspect
+import logging
 import re
 import zlib
 from collections import Counter
-from dataclasses import dataclass
+from logging import Logger
 from pathlib import Path
 from typing import Optional
 from zipfile import BadZipFile, LargeZipFile, ZipFile, ZipInfo
@@ -9,25 +12,14 @@ from zipfile import BadZipFile, LargeZipFile, ZipFile, ZipInfo
 from magika import Magika
 from magika.types import MagikaResult
 
+from anki_addons_dataset.collector.package.package_analysis import PackageAnalysis
+from anki_addons_dataset.collector.package.package_analysis_cache import PackageAnalysisCache
 from anki_addons_dataset.collector.package.package_client import PackageError
 from anki_addons_dataset.collector.package.package_language_names import PackageLanguageNames
 from anki_addons_dataset.collector.license.license_classifier import LicenseClassifier
 from anki_addons_dataset.common.data_types import LanguageName, PackageLicenseSource, SpdxLicense
 
-
-@dataclass(frozen=True)
-class PackageAnalysis:
-    manifest_json: Optional[str]
-    config_json: Optional[str]
-    file_count: int
-    uncompressed_bytes: int
-    python_file_count: int
-    python_lines: int
-    files: list[str]
-    language_bytes: dict[LanguageName, int]
-    license: Optional[SpdxLicense]
-    license_source: Optional[PackageLicenseSource]
-    license_file: Optional[str]
+log: Logger = logging.getLogger(__name__)
 
 
 class PackageAnalyzer:
@@ -37,9 +29,14 @@ class PackageAnalyzer:
     __license_file_name: re.Pattern[str] = re.compile(r"^(licen[cs]e|copying|unlicense)(\.(txt|md|rst))?$",
                                                       re.IGNORECASE)
 
-    def __init__(self) -> None:
+    def __init__(self, cache_dir: Optional[Path] = None) -> None:
         self.__magika: Magika = Magika()
-        self.__analyses: dict[str, PackageAnalysis] = {}
+        self.__cache: Optional[PackageAnalysisCache] = PackageAnalysisCache(cache_dir, self.__fingerprint()) \
+            if cache_dir is not None else None
+        self.__analyses: dict[str, PackageAnalysis] = self.__cache.load() if self.__cache is not None else {}
+        self.__analyzed_count: int = 0
+        if self.__cache is not None:
+            log.info(f"Package analysis cache holds {len(self.__analyses)} packages")
 
     def analyze(self, package_file: Path) -> PackageAnalysis:
         analysis: Optional[PackageAnalysis] = self.__analyses.get(package_file.name)
@@ -49,7 +46,20 @@ class PackageAnalyzer:
             except (BadZipFile, LargeZipFile, zlib.error, EOFError, OSError, NotImplementedError) as e:
                 raise PackageError(f"{type(e).__name__}: {e}") from e
             self.__analyses[package_file.name] = analysis
+            self.__analyzed_count += 1
+            if self.__cache is not None:
+                self.__cache.put(package_file.name, analysis)
         return analysis
+
+    def analyzed_count(self) -> int:
+        return self.__analyzed_count
+
+    def __fingerprint(self) -> str:
+        digest = hashlib.sha256()
+        for code_owner in (PackageAnalyzer, PackageAnalysis, PackageLanguageNames, LicenseClassifier):
+            digest.update(Path(inspect.getfile(code_owner)).read_bytes())
+        digest.update(f"{self.__magika.get_module_version()} {self.__magika.get_model_name()}".encode())
+        return digest.hexdigest()[:16]
 
     def __analyze(self, package_file: Path) -> PackageAnalysis:
         with ZipFile(package_file) as archive:
