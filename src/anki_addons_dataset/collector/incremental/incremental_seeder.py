@@ -44,8 +44,8 @@ class IncrementalSeeder:
         for repo in sorted(unchanged_repos - changed_repos - {AnkiVersionsCollector.anki_repo},
                            key=lambda github_repo: github_repo.get_id()):
             previous_repo_dir: Path = previous_github_dir / repo.user / repo.repo_name
-            if previous_repo_dir.is_dir():
-                self.__copy(sorted(previous_repo_dir.iterdir()), github_dir / repo.user / repo.repo_name)
+            if previous_repo_dir.is_dir() and self.__copy(sorted(previous_repo_dir.iterdir()),
+                                                          github_dir / repo.user / repo.repo_name) > 0:
                 copied_count += 1
         log.info(f"Copied {copied_count} GitHub repos from "
                  f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "

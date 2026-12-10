@@ -1,5 +1,6 @@
 import copy
 import json
+import logging
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -105,6 +106,20 @@ def test_seed_github_copies_the_repos_only_unchanged_addons_link(previous_dir: S
     assert sorted(file.relative_to(github_dir).as_posix() for file in github_dir.rglob("*") if file.is_file()) == [
         "a/one/info.etag", "a/one/info.json", "a/one/readme.json", "b/two/NOT_FOUND_404"]
     assert (github_dir / "a/one/readme.json").read_text() == "current readme"
+
+
+def test_seed_github_counts_only_the_repos_it_copies(previous_dir: SnapshotDir, current_dir: SnapshotDir,
+                                                     caplog: pytest.LogCaptureFixture):
+    __write(previous_dir, "a/one/info.json", "previous info")
+    seeder: IncrementalSeeder = IncrementalSeeder(previous_dir, current_dir)
+    caplog.set_level(logging.INFO)
+
+    seeder.seed_github({__github_repo("a", "one")}, set())
+    seeder.seed_github({__github_repo("a", "one")}, set())
+
+    assert [record.getMessage() for record in caplog.records if "GitHub repos" in record.getMessage()] == [
+        "Copied 1 GitHub repos from 2026-01-01; 0 repos linked by changed addons are fetched",
+        "Copied 0 GitHub repos from 2026-01-01; 0 repos linked by changed addons are fetched"]
 
 
 def test_seed_forum_copies_the_topics_only_unchanged_addons_link(previous_dir: SnapshotDir, current_dir: SnapshotDir):
