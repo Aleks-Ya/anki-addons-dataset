@@ -131,9 +131,11 @@ snapshot (delete it first).
 
 The GitHub data of every repo that only unchanged addons link is copied too, so GitHub is queried only for
 the repos of changed addons; unchanged addons keep their previous stars, issues and commits until the next
-full download. The forum topics that only unchanged addons link are copied as well. The forum category is
-still crawled, and every category topic whose `bumped_at` matches the base's category list is copied, so only
-the topics with new posts are fetched (a full download fetches every category topic). Packages are hardlinked
+full download. The forum category is crawled before the forum topics are copied. The topics that only unchanged
+addons link and every category topic are copied, except a category topic whose saved `last_posted_at` or
+`posts_count` differs from the category list: the topics with new posts are fetched, whether an addon links them or
+not, and so is a topic left stale by an older daily run. A linked topic outside the Add-ons category is always copied,
+because the category list cannot show its new posts (a full download fetches every topic). Packages are hardlinked
 from earlier snapshots as in any download. An unchanged addon keeps the previous AnkiWeb page, so a description edited without a new
 Modified date shows up only after the next full download.
 

@@ -13,7 +13,8 @@ from anki_addons_dataset.common.data_types import AddonHeader, AddonId, AddonInf
 
 
 def __collector(headers: list[AddonHeader], addon_info: AddonInfo, max_addons: Optional[int],
-                seeder: Optional[Mock] = None) -> tuple[AddonInfosCollector, Mock, Mock, Mock]:
+                seeder: Optional[Mock] = None, anki_forum_topic_discoverer: Optional[Mock] = None
+                ) -> tuple[AddonInfosCollector, Mock, Mock, Mock]:
     ankiweb_service: Mock = Mock()
     ankiweb_service.get_headers.return_value = headers
     ankiweb_service.get_addon_info.side_effect = lambda header: replace(addon_info, header=header)
@@ -22,7 +23,7 @@ def __collector(headers: list[AddonHeader], addon_info: AddonInfo, max_addons: O
     github_enricher.enrich.side_effect = lambda addon_infos: addon_infos
     anki_forum_enricher: Mock = Mock()
     anki_forum_enricher.enrich.side_effect = lambda addon_infos: addon_infos
-    anki_forum_topic_discoverer: Mock = Mock()
+    anki_forum_topic_discoverer = anki_forum_topic_discoverer or Mock()
     anki_forum_topic_discoverer.discover.side_effect = lambda addon_infos: addon_infos
     author_resolver: Mock = Mock(spec=AuthorResolver)
     author_resolver.resolve.side_effect = lambda addon_infos, author_items: addon_infos
@@ -85,8 +86,9 @@ def test_incremental_collect_seeds_pages_then_github_and_forum_then_queues(addon
                                                                  addon_info: AddonInfo):
     seeder: Mock = Mock(spec=IncrementalSeeder)
     seeder.seed.return_value = ChangedAddons([AddonId(30)], [AddonId(10)], [])
+    anki_forum_topic_discoverer: Mock = Mock()
     collector, ankiweb_service, github_enricher, anki_forum_enricher = __collector(
-        addon_headers, addon_info, 3, seeder)
+        addon_headers, addon_info, 3, seeder, anki_forum_topic_discoverer)
     repos: dict[int, list[GithubRepo]] = {
         10: [__repo("changed")], 20: [__repo("unchanged"), __repo("shared")], 30: [__repo("shared")]}
     github_enricher.linked_repos.side_effect = lambda info: repos[info.header.id]
@@ -96,6 +98,7 @@ def test_incremental_collect_seeds_pages_then_github_and_forum_then_queues(addon
     calls.attach_mock(seeder.seed, "seed")
     calls.attach_mock(ankiweb_service.get_addon_info, "get_addon_info")
     calls.attach_mock(seeder.seed_github, "seed_github")
+    calls.attach_mock(anki_forum_topic_discoverer.crawl_category, "crawl_category")
     calls.attach_mock(seeder.seed_forum, "seed_forum")
     calls.attach_mock(github_enricher.download_in_background, "github")
     calls.attach_mock(anki_forum_enricher.download_in_background, "forum")
@@ -107,7 +110,7 @@ def test_incremental_collect_seeds_pages_then_github_and_forum_then_queues(addon
                                                {__repo("changed"), __repo("shared")})
     seeder.seed_forum.assert_called_once_with({TopicId(2)}, {TopicId(1)})
     assert [name for name, _, _ in calls.mock_calls] == [
-        "seed", "get_addon_info", "get_addon_info", "get_addon_info", "seed_github", "seed_forum",
+        "seed", "get_addon_info", "get_addon_info", "get_addon_info", "seed_github", "crawl_category", "seed_forum",
         "github", "forum", "github", "forum", "github", "forum"]
 
 

@@ -73,6 +73,7 @@ class AddonInfosCollector:
             if topic_id is not None:
                 (changed_topics if is_changed else unchanged_topics).add(topic_id)
         seeder.seed_github(unchanged_repos, changed_repos)
+        self.__anki_forum_topic_discoverer.crawl_category()
         seeder.seed_forum(unchanged_topics, changed_topics)
         for addon_info in addon_infos:
             self.__enqueue(addon_info)

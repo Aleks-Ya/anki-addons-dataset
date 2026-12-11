@@ -300,7 +300,7 @@ class CollectorFacade:
         max_addons: Optional[int] = SampleCollector(snapshot_dir).effective_addons(
             self.__config.sample.addons) if offline else self.__config.sample.addons
         anki_forum_topic_discoverer: AnkiForumTopicDiscoverer = AnkiForumTopicDiscoverer(
-            anki_forum_service, ai_forum_verifier, max_addons is None, seeder, PackageForumLinks(snapshot_dir))
+            anki_forum_service, ai_forum_verifier, max_addons is None, PackageForumLinks(snapshot_dir))
         addon_infos_collector: AddonInfosCollector = AddonInfosCollector(
             ankiweb_service, github_enricher, anki_forum_enricher, anki_forum_topic_discoverer,
             AuthorResolver(overrider), max_addons, seeder)

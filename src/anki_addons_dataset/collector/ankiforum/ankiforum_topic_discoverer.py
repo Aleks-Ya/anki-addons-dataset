@@ -13,7 +13,6 @@ from anki_addons_dataset.collector.ankiforum.ankiforum_service import AnkiForumS
 from anki_addons_dataset.collector.ankiforum.ankiforum_title_matcher import AnkiForumTitleCandidate, \
     AnkiForumTitleMatcher
 from anki_addons_dataset.collector.ankiforum.ankiforum_topic import AnkiForumTopic
-from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.collector.package.package_forum_links import PackageForumLinks
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AnkiForumCategoryTopic, \
     AnkiForumInfo, AnkiForumTopicContent, AnkiForumTopicSource
@@ -28,13 +27,14 @@ class AnkiForumTopicDiscoverer:
         {AnkiForumTopicSource.OVERRIDE, AnkiForumTopicSource.CONTACT_AUTHOR})
 
     def __init__(self, anki_forum_service: AnkiForumService, ai_forum_verifier: Optional[AiForumVerifier],
-                 fetch_all_topics: bool = False, seeder: Optional[IncrementalSeeder] = None,
-                 package_forum_links: Optional[PackageForumLinks] = None):
+                 fetch_all_topics: bool = False, package_forum_links: Optional[PackageForumLinks] = None):
         self.__anki_forum_service: AnkiForumService = anki_forum_service
         self.__ai_forum_verifier: Optional[AiForumVerifier] = ai_forum_verifier
         self.__fetch_all_topics: bool = fetch_all_topics
-        self.__seeder: Optional[IncrementalSeeder] = seeder
         self.__package_forum_links: Optional[PackageForumLinks] = package_forum_links
+
+    def crawl_category(self) -> list[AnkiForumCategoryTopic]:
+        return self.__anki_forum_service.get_category_topics()
 
     def discover(self, addon_infos: AddonInfos) -> AddonInfos:
         topics: list[AnkiForumCategoryTopic] = self.__anki_forum_service.get_category_topics()
@@ -50,8 +50,6 @@ class AnkiForumTopicDiscoverer:
         return self.__attach_title_matched(package_linked_addon_infos, topics, self.__ai_forum_verifier)
 
     def __download(self, addon_infos: AddonInfos, topics: list[AnkiForumCategoryTopic]) -> None:
-        if self.__seeder is not None:
-            self.__seeder.seed_forum_category()
         targets: list[AnkiForumCategoryTopic] = topics if self.__fetch_all_topics \
             else self.__title_candidate_topics(addon_infos, topics)
         missing: list[AnkiForumCategoryTopic] = [
