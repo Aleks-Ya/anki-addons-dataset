@@ -9,7 +9,6 @@ from pydiscourse.exceptions import DiscourseClientError
 from anki_addons_dataset.collector.ai.question.ai_forum_verifier import AiForumAnswer, AiForumVerifier
 from anki_addons_dataset.collector.ankiforum.ankiforum_service import AnkiForumService
 from anki_addons_dataset.collector.ankiforum.ankiforum_topic_discoverer import AnkiForumTopicDiscoverer
-from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
 from anki_addons_dataset.collector.package.package_forum_links import PackageForumLinks, PackageTopicLink
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AddonTitle, AnkiForumCategoryTopic, \
     AnkiForumInfo, AnkiForumPost, AnkiForumTopicContent, AnkiForumTopicSource, LastPostedAt, PostsCount, TopicId, \
@@ -141,12 +140,8 @@ def test_download_fetches_every_category_topic(anki_forum_service: Mock, addon_i
     assert fetched == {1, 2}
 
 
-def test_download_seeds_unbumped_topics_before_fetching(anki_forum_service: Mock, addon_info: AddonInfo):
-    seeder: Mock = Mock(spec=IncrementalSeeder)
-    seeder.seed_forum_category.side_effect = lambda: anki_forum_service.get_topic_content.assert_not_called()
-    AnkiForumTopicDiscoverer(anki_forum_service, None, True, seeder).discover(__addon_infos(addon_info))
-    seeder.seed_forum_category.assert_called_once()
-    assert anki_forum_service.get_topic_content.call_count == 2
+def test_crawl_category_returns_the_category_topics(anki_forum_service: Mock):
+    assert AnkiForumTopicDiscoverer(anki_forum_service, None).crawl_category() == [plain_topic, marked_topic]
 
 
 def test_download_skips_saved_topics_and_logs_progress(anki_forum_service: Mock, addon_info: AddonInfo,

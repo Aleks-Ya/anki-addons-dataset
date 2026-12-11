@@ -12,6 +12,8 @@ from anki_addons_dataset.common.working_dir import SnapshotDir
 
 log: Logger = logging.getLogger(__name__)
 
+TopicActivity = tuple[Optional[str], Optional[int]]
+
 
 class IncrementalSeeder:
     def __init__(self, previous_snapshot_dir: SnapshotDir, snapshot_dir: SnapshotDir) -> None:
@@ -52,33 +54,38 @@ class IncrementalSeeder:
                  f"{len(changed_repos)} repos linked by changed addons are fetched")
 
     def seed_forum(self, unchanged_topics: set[TopicId], changed_topics: set[TopicId]) -> None:
+        category_activity: dict[TopicId, TopicActivity] = self.__category_activity()
         previous_topic_dir: Path = self.__previous_snapshot_dir.get_forum_topic_dir()
-        topic_files: list[Path] = [previous_topic_dir / f"{topic_id}.json"
-                                   for topic_id in sorted(unchanged_topics - changed_topics)]
-        copied_count: int = self.__copy([file for file in topic_files if file.is_file()],
-                                        self.__snapshot_dir.get_forum_topic_dir())
+        topic_files: list[Path] = []
+        bumped_count: int = 0
+        for topic_id in sorted((unchanged_topics | category_activity.keys()) - changed_topics):
+            topic_file: Path = previous_topic_dir / f"{topic_id}.json"
+            if not topic_file.is_file():
+                continue
+            if topic_id in category_activity and self.__topic_activity(topic_file) != category_activity[topic_id]:
+                bumped_count += 1
+            else:
+                topic_files.append(topic_file)
+        copied_count: int = self.__copy(topic_files, self.__snapshot_dir.get_forum_topic_dir())
         log.info(f"Copied {copied_count} forum topics from "
                  f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "
-                 f"{len(changed_topics)} topics linked by changed addons are fetched")
+                 f"{bumped_count} topics with new posts and {len(changed_topics)} topics linked by changed addons "
+                 f"are fetched")
 
-    def seed_forum_category(self) -> None:
-        previous_bumps: dict[int, Optional[str]] = self.__category_bumps(self.__previous_snapshot_dir)
-        current_bumps: dict[int, Optional[str]] = self.__category_bumps(self.__snapshot_dir)
-        unbumped: list[int] = sorted(topic_id for topic_id, bumped_at in current_bumps.items()
-                                     if bumped_at is not None and previous_bumps.get(topic_id) == bumped_at)
-        previous_topic_dir: Path = self.__previous_snapshot_dir.get_forum_topic_dir()
-        topic_files: list[Path] = [previous_topic_dir / f"{topic_id}.json" for topic_id in unbumped]
-        copied_count: int = self.__copy([file for file in topic_files if file.is_file()],
-                                        self.__snapshot_dir.get_forum_topic_dir())
-        log.info(f"Copied {copied_count} unbumped forum category topics from "
-                 f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}")
-
-    @staticmethod
-    def __category_bumps(snapshot_dir: SnapshotDir) -> dict[int, Optional[str]]:
-        category_file: Path = snapshot_dir.get_forum_category_file()
+    def __category_activity(self) -> dict[TopicId, TopicActivity]:
+        category_file: Path = self.__snapshot_dir.get_forum_category_file()
         if not category_file.is_file():
             return {}
-        return {topic['id']: topic.get('bumped_at') for topic in json.loads(category_file.read_text())}
+        return {TopicId(topic['id']): (topic.get('last_posted_at'), topic.get('posts_count'))
+                for topic in json.loads(category_file.read_text())}
+
+    @staticmethod
+    def __topic_activity(topic_file: Path) -> TopicActivity:
+        topic_json: str = topic_file.read_text()
+        if topic_json == "None":
+            return None, None
+        topic: dict = json.loads(topic_json)
+        return topic.get('last_posted_at'), topic.get('posts_count')
 
     @staticmethod
     def __copy(files: list[Path], dest_dir: Path) -> int:

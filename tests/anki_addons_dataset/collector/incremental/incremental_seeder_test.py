@@ -122,12 +122,30 @@ def test_seed_github_counts_only_the_repos_it_copies(previous_dir: SnapshotDir, 
         "Copied 0 GitHub repos from 2026-01-01; 0 repos linked by changed addons are fetched"]
 
 
+def __topic(topic_id: int, last_posted_at: str, posts_count: int) -> dict[str, object]:
+    return {"id": topic_id, "last_posted_at": last_posted_at, "posts_count": posts_count}
+
+
+def __write_previous_topics(snapshot_dir: SnapshotDir, topics: dict[int, Optional[dict[str, object]]]) -> Path:
+    topic_dir: Path = snapshot_dir.get_forum_topic_dir()
+    topic_dir.mkdir(parents=True, exist_ok=True)
+    for topic_id, topic in topics.items():
+        (topic_dir / f"{topic_id}.json").write_text(json.dumps(topic) if topic is not None else "None")
+    return topic_dir
+
+
+def __write_category(snapshot_dir: SnapshotDir, topics: list[dict[str, object]]) -> None:
+    category_file: Path = snapshot_dir.get_forum_category_file()
+    category_file.parent.mkdir(parents=True, exist_ok=True)
+    category_file.write_text(json.dumps(topics))
+
+
+def __topic_names(snapshot_dir: SnapshotDir) -> list[str]:
+    return sorted(file.name for file in snapshot_dir.get_forum_topic_dir().iterdir())
+
+
 def test_seed_forum_copies_the_topics_only_unchanged_addons_link(previous_dir: SnapshotDir, current_dir: SnapshotDir):
-    previous_topic_dir: Path = previous_dir.get_forum_topic_dir()
-    previous_topic_dir.mkdir(parents=True)
-    (previous_topic_dir / "1.json").write_text("previous 1")
-    (previous_topic_dir / "2.json").write_text("None")
-    (previous_topic_dir / "3.json").write_text("previous 3")
+    __write_previous_topics(previous_dir, {1: __topic(1, "2026-01-01", 1), 2: None, 3: __topic(3, "2026-01-01", 1)})
     topic_dir: Path = current_dir.get_forum_topic_dir()
     topic_dir.mkdir(parents=True)
     (topic_dir / "1.json").write_text("current 1")
@@ -135,43 +153,40 @@ def test_seed_forum_copies_the_topics_only_unchanged_addons_link(previous_dir: S
     IncrementalSeeder(previous_dir, current_dir).seed_forum(
         {TopicId(1), TopicId(2), TopicId(3), TopicId(4)}, {TopicId(3)})
 
-    assert sorted(file.name for file in topic_dir.iterdir()) == ["1.json", "2.json"]
+    assert __topic_names(current_dir) == ["1.json", "2.json"]
     assert (topic_dir / "1.json").read_text() == "current 1"
     assert (topic_dir / "2.json").read_text() == "None"
 
 
-def __write_category(snapshot_dir: SnapshotDir, bumps: dict[int, Optional[str]]) -> None:
-    category_file: Path = snapshot_dir.get_forum_category_file()
-    category_file.parent.mkdir(parents=True, exist_ok=True)
-    category_file.write_text(json.dumps([{"id": topic_id, "bumped_at": bumped_at}
-                                         for topic_id, bumped_at in bumps.items()]))
+def test_seed_forum_fetches_a_linked_topic_with_new_posts(previous_dir: SnapshotDir, current_dir: SnapshotDir,
+                                                          caplog: pytest.LogCaptureFixture):
+    __write_previous_topics(previous_dir, {1: __topic(1, "2026-01-01", 8), 2: __topic(2, "2026-01-01", 3),
+                                           3: __topic(3, "2026-01-01", 5)})
+    __write_category(current_dir, [__topic(1, "2026-01-02", 10), __topic(2, "2026-01-01", 3)])
+
+    with caplog.at_level(logging.INFO):
+        IncrementalSeeder(previous_dir, current_dir).seed_forum({TopicId(1), TopicId(2), TopicId(3)}, set())
+
+    assert __topic_names(current_dir) == ["2.json", "3.json"]
+    assert "Copied 2 forum topics from 2026-01-01; 1 topics with new posts and 0 topics linked by changed addons " \
+           "are fetched" in caplog.messages
 
 
-def test_seed_forum_category_copies_the_unbumped_topics(previous_dir: SnapshotDir, current_dir: SnapshotDir):
-    __write_category(previous_dir, {1: "2026-01-01", 2: "2026-01-01", 3: "2026-01-01", 4: None, 6: "2026-01-01"})
-    __write_category(current_dir, {1: "2026-01-01", 2: "2026-01-01", 3: "2026-01-02", 4: None, 5: "2026-01-02",
-                                   6: "2026-01-01"})
-    previous_topic_dir: Path = previous_dir.get_forum_topic_dir()
-    previous_topic_dir.mkdir(parents=True)
-    for topic_id in [1, 3, 4, 5]:
-        (previous_topic_dir / f"{topic_id}.json").write_text(f"previous {topic_id}")
-    (previous_topic_dir / "2.json").write_text("None")
-    topic_dir: Path = current_dir.get_forum_topic_dir()
-    topic_dir.mkdir(parents=True)
-    (topic_dir / "1.json").write_text("current 1")
+def test_seed_forum_copies_the_category_topics_without_new_posts(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    __write_previous_topics(previous_dir, {1: __topic(1, "2026-01-01", 2), 2: __topic(2, "2026-01-01", 2),
+                                           3: __topic(3, "2026-01-01", 2), 4: None, 6: __topic(6, "2026-01-01", 2)})
+    __write_category(current_dir, [__topic(1, "2026-01-01", 2), __topic(2, "2026-01-01", 3),
+                                   __topic(3, "2026-01-01", 2), __topic(4, "2026-01-01", 1),
+                                   __topic(5, "2026-01-01", 1)])
 
-    IncrementalSeeder(previous_dir, current_dir).seed_forum_category()
+    IncrementalSeeder(previous_dir, current_dir).seed_forum(set(), {TopicId(3)})
 
-    assert sorted(file.name for file in topic_dir.iterdir()) == ["1.json", "2.json"]
-    assert (topic_dir / "1.json").read_text() == "current 1"
-    assert (topic_dir / "2.json").read_text() == "None"
+    assert __topic_names(current_dir) == ["1.json"]
 
 
-def test_seed_forum_category_without_a_previous_category(previous_dir: SnapshotDir, current_dir: SnapshotDir):
-    __write_category(current_dir, {1: "2026-01-01"})
-    previous_dir.get_forum_topic_dir().mkdir(parents=True)
-    (previous_dir.get_forum_topic_dir() / "1.json").write_text("previous 1")
+def test_seed_forum_without_a_category(previous_dir: SnapshotDir, current_dir: SnapshotDir):
+    __write_previous_topics(previous_dir, {1: __topic(1, "2026-01-01", 2), 2: __topic(2, "2026-01-01", 2)})
 
-    IncrementalSeeder(previous_dir, current_dir).seed_forum_category()
+    IncrementalSeeder(previous_dir, current_dir).seed_forum({TopicId(1)}, set())
 
-    assert list(current_dir.get_forum_topic_dir().iterdir()) == []
+    assert __topic_names(current_dir) == ["1.json"]
