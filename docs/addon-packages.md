@@ -127,7 +127,8 @@ Packages are already zips, and most stay unchanged between snapshots, so they ar
 
 - **BUNDLE** hardlinks each distinct file into `bundle/packages/{addon-id}/`, and `raw.zip` holds only
   `package-list.json`, the list of the files that snapshot used.
-- **UPLOAD** pushes `packages/` with the rest of the bundle. `packages` is not in `huggingface.synced_dirs`, so
+- **UPLOAD** pushes only the package files the remote `packages/` does not hold yet: a file name holds the package's
+  SHA-256, so a path already on HuggingFace has the same content. `packages` is not in `huggingface.synced_dirs`, so
   `prune_orphans` never deletes a remote package, even if a local file is lost. Old versions stay on HuggingFace
   unless removed by hand. The remote `.gitattributes` has a `*.ankiaddon` rule, so packages are stored in LFS.
 - **INIT** downloads `packages/` once and links the listed files into each snapshot. Snapshots without a package

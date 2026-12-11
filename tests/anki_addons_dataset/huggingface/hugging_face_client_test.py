@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 from huggingface_hub import HfApi, RepoFile, RepoFolder, GitRefs, GitRefInfo
-from huggingface_hub.errors import HfHubHTTPError, RepositoryNotFoundError
+from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
 
 from anki_addons_dataset.common.data_types import DatasetVersion, SnapshotDate
 from anki_addons_dataset.config.app_config import AppConfig, HuggingFaceConfig
@@ -33,6 +33,7 @@ def __build_bundle(bundle_dir: Path) -> None:
 
 def test_upload_dataset_verifies_access_then_uploads(tmp_path: Path):
     api: HfApi = Mock(spec=HfApi)
+    api.list_repo_tree.return_value = []
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
 
     client.upload_dataset(tmp_path)
@@ -42,6 +43,39 @@ def test_upload_dataset_verifies_access_then_uploads(tmp_path: Path):
     api.upload_folder.assert_called_once()
     # Access is verified before any upload happens.
     assert api.method_calls[0][0] == "auth_check"
+
+
+def __add_packages(bundle_dir: Path, *names: str) -> None:
+    package_dir: Path = bundle_dir / "packages" / "100"
+    package_dir.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (package_dir / name).write_text(name)
+
+
+def test_upload_dataset_uploads_only_the_packages_missing_on_the_hub(tmp_path: Path):
+    __build_bundle(tmp_path)
+    __add_packages(tmp_path, "old.ankiaddon", "new.ankiaddon")
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_tree.return_value = [__repo_file("packages/100/old.ankiaddon"), Mock(spec=RepoFolder)]
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.upload_dataset(tmp_path)
+
+    assert api.list_repo_tree.call_args.kwargs["path_in_repo"] == "packages"
+    assert api.upload_folder.call_args.kwargs["allow_patterns"] == [
+        "README.md", "history/*", "latest/*", "packages/100/new.ankiaddon"]
+
+
+def test_upload_dataset_uploads_every_package_without_remote_packages(tmp_path: Path):
+    __add_packages(tmp_path, "a.ankiaddon", "b.ankiaddon")
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_tree.side_effect = EntryNotFoundError("packages")
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.upload_dataset(tmp_path)
+
+    assert api.upload_folder.call_args.kwargs["allow_patterns"] == [
+        "README.md", "history/*", "latest/*", "packages/100/a.ankiaddon", "packages/100/b.ankiaddon"]
 
 
 def test_upload_dataset_raises_permission_error_when_unauthorized(tmp_path: Path):

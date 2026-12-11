@@ -1,8 +1,12 @@
+import logging
+import os
+import shutil
+import textwrap
 from datetime import date, datetime
 from pathlib import Path
-import textwrap
 from zipfile import ZipFile
 
+import pytest
 from seedir import seedir
 
 from anki_addons_dataset.bundle.dataset_bundle import DatasetBundle
@@ -36,6 +40,9 @@ def test_parse_snapshot_date(working_dir: WorkingDir, script_version: ScriptVers
     tree: str = seedir(working_dir.get_bundle_dir(), printout=False, sort=True)
     assert tree == textwrap.dedent("""\
                                 bundle/
+                                ├─.fingerprints/
+                                │ ├─2025-01-01
+                                │ └─2025-01-02
                                 ├─README.md
                                 ├─history/
                                 │ ├─2025-01-01/
@@ -124,3 +131,108 @@ def test_incremental_snapshot_is_published_only_as_latest(working_dir: WorkingDi
     assert (bundle_dir / "latest" / "metadata.json").read_text() == '{"snapshot": "incremental"}'
     assert sorted(file.name for file in (bundle_dir / "packages" / "100").iterdir()) == [
         __PACKAGE_NAME, __NEW_PACKAGE_NAME]
+
+
+def __bundled_raw_zip(working_dir: WorkingDir, day: str) -> Path:
+    return working_dir.get_bundle_dir() / "history" / day / "raw.zip"
+
+
+def __identity(file: Path) -> tuple[int, int]:
+    stat: os.stat_result = file.stat()
+    return stat.st_ino, stat.st_mtime_ns
+
+
+def __final_file(snapshot_dir: SnapshotDir) -> Path:
+    final_file: Path = snapshot_dir.get_final_dir() / "parquet" / "data.parquet"
+    final_file.parent.mkdir(parents=True, exist_ok=True)
+    final_file.write_text("data")
+    return final_file
+
+
+def test_second_bundle_keeps_an_unchanged_snapshot(working_dir: WorkingDir, caplog: pytest.LogCaptureFixture):
+    snapshot_dir: SnapshotDir = __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    __final_file(snapshot_dir)
+    DatasetBundle(working_dir).create_bundle()
+    raw_zip_stat: tuple[int, int] = __identity(__bundled_raw_zip(working_dir, "2025-01-01"))
+
+    with caplog.at_level(logging.INFO):
+        DatasetBundle(working_dir).create_bundle()
+
+    assert __identity(__bundled_raw_zip(working_dir, "2025-01-01")) == raw_zip_stat
+    assert "Keeping the bundle of unchanged snapshot 2025-01-01" in caplog.messages
+    bundle_dir: Path = working_dir.get_bundle_dir()
+    assert (bundle_dir / "history" / "2025-01-01" / "parquet" / "data.parquet").read_text() == "data"
+    assert (bundle_dir / "latest" / "parquet" / "data.parquet").read_text() == "data"
+    assert [file.name for file in (bundle_dir / "packages" / "100").iterdir()] == [__PACKAGE_NAME]
+
+
+def test_changed_final_file_rebuilds_only_its_snapshot(working_dir: WorkingDir):
+    first: SnapshotDir = __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    second: SnapshotDir = __snapshot_with_package(working_dir, "2025-02-01", __PACKAGE_NAME)
+    __final_file(first)
+    final_file: Path = __final_file(second)
+    DatasetBundle(working_dir).create_bundle()
+    first_stat: tuple[int, int] = __identity(__bundled_raw_zip(working_dir, "2025-01-01"))
+    second_stat: tuple[int, int] = __identity(__bundled_raw_zip(working_dir, "2025-02-01"))
+
+    final_file.write_text("regenerated data")
+    DatasetBundle(working_dir).create_bundle()
+
+    assert __identity(__bundled_raw_zip(working_dir, "2025-01-01")) == first_stat
+    assert __identity(__bundled_raw_zip(working_dir, "2025-02-01")) != second_stat
+    bundled_final: Path = working_dir.get_bundle_dir() / "history" / "2025-02-01" / "parquet" / "data.parquet"
+    assert bundled_final.read_text() == "regenerated data"
+
+
+def test_deleted_raw_file_rebuilds_the_snapshot(working_dir: WorkingDir):
+    snapshot_dir: SnapshotDir = __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    page: Path = snapshot_dir.get_raw_dir() / "1-anki-web" / "addon" / "100.html"
+    page.parent.mkdir(parents=True)
+    page.write_text("<html/>")
+    DatasetBundle(working_dir).create_bundle()
+
+    page.unlink()
+    DatasetBundle(working_dir).create_bundle()
+
+    with ZipFile(__bundled_raw_zip(working_dir, "2025-01-01")) as archive:
+        assert "1-anki-web/addon/100.html" not in archive.namelist()
+
+
+def test_package_change_does_not_rebuild_the_snapshot(working_dir: WorkingDir):
+    snapshot_dir: SnapshotDir = __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    DatasetBundle(working_dir).create_bundle()
+    raw_zip_stat: tuple[int, int] = __identity(__bundled_raw_zip(working_dir, "2025-01-01"))
+
+    (snapshot_dir.get_package_dir() / "100" / __NEW_PACKAGE_NAME).write_text("package")
+    DatasetBundle(working_dir).create_bundle()
+
+    assert __identity(__bundled_raw_zip(working_dir, "2025-01-01")) == raw_zip_stat
+    assert sorted(file.name for file in (working_dir.get_bundle_dir() / "packages" / "100").iterdir()) == [
+        __PACKAGE_NAME, __NEW_PACKAGE_NAME]
+
+
+def test_snapshot_no_longer_bundled_loses_its_bundle(working_dir: WorkingDir):
+    __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    second: SnapshotDir = __snapshot_with_package(working_dir, "2025-02-01", __NEW_PACKAGE_NAME)
+    third: SnapshotDir = __snapshot_with_package(working_dir, "2025-03-01", __NEW_PACKAGE_NAME)
+    DatasetBundle(working_dir).create_bundle()
+
+    shutil.rmtree(second.get_metadata_json().parent)
+    third.get_incremental_file().write_text('{"base": "2025-01-01", "changed": [100]}')
+    DatasetBundle(working_dir).create_bundle()
+
+    bundle_dir: Path = working_dir.get_bundle_dir()
+    assert [path.name for path in (bundle_dir / "history").iterdir()] == ["2025-01-01"]
+    assert [path.name for path in (bundle_dir / ".fingerprints").iterdir()] == ["2025-01-01"]
+
+
+def test_interrupted_build_is_redone(working_dir: WorkingDir):
+    __snapshot_with_package(working_dir, "2025-01-01", __PACKAGE_NAME)
+    DatasetBundle(working_dir).create_bundle()
+    (working_dir.get_bundle_dir() / ".fingerprints" / "2025-01-01").unlink()
+    __bundled_raw_zip(working_dir, "2025-01-01").write_text("truncated")
+
+    DatasetBundle(working_dir).create_bundle()
+
+    with ZipFile(__bundled_raw_zip(working_dir, "2025-01-01")) as archive:
+        assert "package-list.json" in archive.namelist()

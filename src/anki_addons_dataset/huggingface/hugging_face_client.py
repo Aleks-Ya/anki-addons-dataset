@@ -14,6 +14,7 @@ log: Logger = logging.getLogger(__name__)
 
 
 class HuggingFaceClient:
+    __packages_dir: str = "packages"
 
     def __init__(self, hf_api: HfApi, config: HuggingFaceConfig):
         self.__api: HfApi = hf_api
@@ -29,8 +30,12 @@ class HuggingFaceClient:
         if hf_cache_dir.exists():
             log.info(f"Deleting HF cache folder: {hf_cache_dir}")
             rmtree(hf_cache_dir)
-        log.info(f"Uploading dataset: {self.__repo_id}")
-        self.__api.upload_folder(folder_path=bundle_dir, repo_id=self.__repo_id, repo_type="dataset")
+        local_packages: set[str] = self.__local_files(bundle_dir, self.__packages_dir)
+        new_packages: list[str] = sorted(local_packages - self.__remote_files(self.__packages_dir))
+        log.info(f"Uploading dataset: {self.__repo_id} ({len(new_packages)} new packages, "
+                 f"{len(local_packages) - len(new_packages)} already on the Hub)")
+        self.__api.upload_folder(folder_path=bundle_dir, repo_id=self.__repo_id, repo_type="dataset",
+                                 allow_patterns=["README.md", "history/*", "latest/*", *new_packages])
         log.info(f"Uploaded dataset: {self.__repo_id}")
 
     def prune_orphans(self, bundle_dir: Path) -> None:
@@ -110,13 +115,22 @@ class HuggingFaceClient:
     def __local_repo_files(self, bundle_dir: Path) -> set[str]:
         local_files: set[str] = set()
         for top in self.__synced_dirs:
-            top_dir: Path = bundle_dir / top
-            if not top_dir.exists():
-                continue
-            for file in top_dir.rglob("*"):
-                if file.is_file():
-                    local_files.add(file.relative_to(bundle_dir).as_posix())
+            local_files.update(self.__local_files(bundle_dir, top))
         return local_files
+
+    @staticmethod
+    def __local_files(bundle_dir: Path, top: str) -> set[str]:
+        top_dir: Path = bundle_dir / top
+        if not top_dir.exists():
+            return set()
+        return {file.relative_to(bundle_dir).as_posix() for file in top_dir.rglob("*") if file.is_file()}
+
+    def __remote_files(self, top: str) -> set[str]:
+        try:
+            return {entry.path for entry in self.__api.list_repo_tree(
+                self.__repo_id, repo_type="dataset", path_in_repo=top, recursive=True) if isinstance(entry, RepoFile)}
+        except EntryNotFoundError:
+            return set()
 
     def __remote_orphans(self, local_files: set[str]) -> list[str]:
         orphans: list[str] = []
