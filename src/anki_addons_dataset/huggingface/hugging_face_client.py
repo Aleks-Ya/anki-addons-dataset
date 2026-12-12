@@ -30,8 +30,10 @@ class HuggingFaceClient:
         if hf_cache_dir.exists():
             log.info(f"Deleting HF cache folder: {hf_cache_dir}")
             rmtree(hf_cache_dir)
+        self.__api.upload_file(path_or_fileobj=bundle_dir / ".gitattributes", path_in_repo=".gitattributes",
+                               repo_id=self.__repo_id, repo_type="dataset", commit_message="Update .gitattributes")
         local_packages: set[str] = self.__local_files(bundle_dir, self.__packages_dir)
-        new_packages: list[str] = sorted(local_packages - self.__remote_files(self.__packages_dir))
+        new_packages: list[str] = sorted(local_packages - self.__remote_lfs_files(self.__packages_dir))
         log.info(f"Uploading dataset: {self.__repo_id} ({len(new_packages)} new packages, "
                  f"{len(local_packages) - len(new_packages)} already on the Hub)")
         self.__api.upload_folder(folder_path=bundle_dir, repo_id=self.__repo_id, repo_type="dataset",
@@ -125,10 +127,11 @@ class HuggingFaceClient:
             return set()
         return {file.relative_to(bundle_dir).as_posix() for file in top_dir.rglob("*") if file.is_file()}
 
-    def __remote_files(self, top: str) -> set[str]:
+    def __remote_lfs_files(self, top: str) -> set[str]:
         try:
             return {entry.path for entry in self.__api.list_repo_tree(
-                self.__repo_id, repo_type="dataset", path_in_repo=top, recursive=True) if isinstance(entry, RepoFile)}
+                self.__repo_id, repo_type="dataset", path_in_repo=top, recursive=True)
+                if isinstance(entry, RepoFile) and entry.lfs is not None}
         except EntryNotFoundError:
             return set()
 

@@ -30,6 +30,7 @@ class DatasetBundle:
         self.__link_packages(bundle_dir)
         self.__copy_latest_snapshot(bundle_dir)
         HuggingFace.create_dataset_card(bundle_dir)
+        HuggingFace.create_git_attributes(bundle_dir)
 
     def __copy_snapshots(self, bundle_dir: Path):
         bundle_history_dir: Path = bundle_dir / "history"

@@ -43,6 +43,7 @@ def test_parse_snapshot_date(working_dir: WorkingDir, script_version: ScriptVers
                                 ├─.fingerprints/
                                 │ ├─2025-01-01
                                 │ └─2025-01-02
+                                ├─.gitattributes
                                 ├─README.md
                                 ├─history/
                                 │ ├─2025-01-01/

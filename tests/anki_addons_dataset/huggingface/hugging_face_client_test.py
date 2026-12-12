@@ -15,9 +15,10 @@ def __config() -> HuggingFaceConfig:
     return AppConfig.defaults().huggingface
 
 
-def __repo_file(path: str) -> RepoFile:
+def __repo_file(path: str, lfs: bool = True) -> RepoFile:
     entry: RepoFile = Mock(spec=RepoFile)
     entry.path = path
+    entry.lfs = Mock() if lfs else None
     return entry
 
 
@@ -41,8 +42,22 @@ def test_upload_dataset_verifies_access_then_uploads(tmp_path: Path):
     api.auth_check.assert_called_once()
     assert api.auth_check.call_args.kwargs["write"] is True
     api.upload_folder.assert_called_once()
-    # Access is verified before any upload happens.
-    assert api.method_calls[0][0] == "auth_check"
+    assert [name for name, _, _ in api.method_calls] == [
+        "auth_check", "upload_file", "list_repo_tree", "upload_folder"]
+
+
+def test_upload_dataset_uploads_the_git_attributes_first(tmp_path: Path):
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_tree.return_value = []
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.upload_dataset(tmp_path)
+
+    api.upload_file.assert_called_once()
+    assert api.upload_file.call_args.kwargs["path_or_fileobj"] == tmp_path / ".gitattributes"
+    assert api.upload_file.call_args.kwargs["path_in_repo"] == ".gitattributes"
+    assert api.upload_file.call_args.kwargs["repo_type"] == "dataset"
+    assert ".gitattributes" not in api.upload_folder.call_args.kwargs["allow_patterns"]
 
 
 def __add_packages(bundle_dir: Path, *names: str) -> None:
@@ -64,6 +79,19 @@ def test_upload_dataset_uploads_only_the_packages_missing_on_the_hub(tmp_path: P
     assert api.list_repo_tree.call_args.kwargs["path_in_repo"] == "packages"
     assert api.upload_folder.call_args.kwargs["allow_patterns"] == [
         "README.md", "history/*", "latest/*", "packages/100/new.ankiaddon"]
+
+
+def test_upload_dataset_uploads_again_the_packages_stored_as_regular_files(tmp_path: Path):
+    __add_packages(tmp_path, "lfs.ankiaddon", "regular.ankiaddon")
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_tree.return_value = [__repo_file("packages/100/lfs.ankiaddon"),
+                                       __repo_file("packages/100/regular.ankiaddon", lfs=False)]
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.upload_dataset(tmp_path)
+
+    assert api.upload_folder.call_args.kwargs["allow_patterns"] == [
+        "README.md", "history/*", "latest/*", "packages/100/regular.ankiaddon"]
 
 
 def test_upload_dataset_uploads_every_package_without_remote_packages(tmp_path: Path):
