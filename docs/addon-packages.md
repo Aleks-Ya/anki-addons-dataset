@@ -111,11 +111,15 @@ bundled binaries. What a result means: the [`packages` table](dataset/tables.md#
 - Results go to `1-raw/6-scan/scan-cache.jsonl`, one line per package file name (which holds its hash): `engine`,
   `database_version`, `signatures` (`[]` when clean) and `scanned_at`. A later line with a higher database version
   wins. The file is small and goes into `raw.zip`, so INIT restores it.
-- `ScanCacheIndex` merges the caches of all snapshots. A package scanned with the current database in any snapshot is
-  copied, not scanned again. One with an older result is scanned again, so a signature added later still flags an
-  old package. The database gets a new version every day, so every run rescans every package of the snapshots it
-  scans: a `daily` run only today's snapshot (about 4,400 packages, 9 minutes on 2026-11-15), a run without `-d`
-  every snapshot that holds packages.
+- `ScanCacheIndex` merges the caches of all snapshots. A package with a current result in any snapshot is copied, not
+  scanned again. One with an older result is scanned again, so a signature added later still flags an old package.
+- What counts as current depends on the snapshot. In a full snapshot only a result of the daemon's database version
+  is current. The database gets a new version every day, so a monthly run rescans every package of the snapshots it
+  scans (about 4,900 packages, 9 minutes on 2026-12-15), and every snapshot in `history/` is scanned with one
+  database. An incremental snapshot accepts a result up to 6 versions old: each package has a slot,
+  `(database version + offset) // 7` with an offset of 0 to 6 taken from the SHA-256 of its file name, and is
+  rescanned when the database moves to its next slot. So a `daily` run scans the new packages and about 1/7 of the
+  others, never keeps a result more than 6 versions old, and rescans everything after a gap of 7 or more versions.
 - Packages go to the daemon in batches of 10, on one thread per CPU, and each batch is appended as it finishes, so an
   interrupted run resumes where it stopped.
 - PARSE reads only the snapshot's own cache into `AddonPackage.scan` and never calls ClamAV, so its result does not

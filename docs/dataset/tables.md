@@ -35,7 +35,8 @@ The `.ankiaddon` packages served by AnkiWeb, one row per addon branch; `file_nam
 - `clamav_signatures` lists the [ClamAV](https://www.clamav.net/) signatures the package matched, with signature
   database `clamav_database_version`: `[]` when clean, `null` when not scanned. A match is not proof of malware
   (it can be a heuristic or "potentially unwanted" detection of a bundled tool), and ClamAV rarely detects
-  malicious Python, so `[]` does not mean the code is safe.
+  malicious Python, so `[]` does not mean the code is safe. A snapshot in `history/` is scanned with one database;
+  in a daily update of `latest/` a package's database can be up to 6 versions older than the newest one.
 - `license` is the package's own license as an SPDX id, named as GitHub names it (`AGPL-3.0`, `GPL-3.0`, `MIT`),
   like `github.license`. `license_source` says where it comes from: `file` (the license file at the package root,
   `LICENSE`, `COPYING` or `UNLICENSE`, also with `.txt`, `.md` or `.rst`) or `header` (the license that most root
