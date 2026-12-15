@@ -57,10 +57,13 @@ class IncrementalSeeder:
         category_activity: dict[TopicId, TopicActivity] = self.__category_activity()
         previous_topic_dir: Path = self.__previous_snapshot_dir.get_forum_topic_dir()
         topic_files: list[Path] = []
+        new_count: int = 0
         bumped_count: int = 0
         for topic_id in sorted((unchanged_topics | category_activity.keys()) - changed_topics):
             topic_file: Path = previous_topic_dir / f"{topic_id}.json"
             if not topic_file.is_file():
+                if topic_id in category_activity:
+                    new_count += 1
                 continue
             if topic_id in category_activity and self.__topic_activity(topic_file) != category_activity[topic_id]:
                 bumped_count += 1
@@ -69,8 +72,8 @@ class IncrementalSeeder:
         copied_count: int = self.__copy(topic_files, self.__snapshot_dir.get_forum_topic_dir())
         log.info(f"Copied {copied_count} forum topics from "
                  f"{self.__previous_snapshot_dir.snapshot_dir_to_snapshot_date()}; "
-                 f"{bumped_count} topics with new posts and {len(changed_topics)} topics linked by changed addons "
-                 f"are fetched")
+                 f"{new_count} new topics, {bumped_count} topics with new posts and {len(changed_topics)} topics "
+                 f"linked by changed addons are fetched")
 
     def __category_activity(self) -> dict[TopicId, TopicActivity]:
         category_file: Path = self.__snapshot_dir.get_forum_category_file()

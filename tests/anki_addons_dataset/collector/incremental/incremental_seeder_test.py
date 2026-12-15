@@ -168,8 +168,22 @@ def test_seed_forum_fetches_a_linked_topic_with_new_posts(previous_dir: Snapshot
         IncrementalSeeder(previous_dir, current_dir).seed_forum({TopicId(1), TopicId(2), TopicId(3)}, set())
 
     assert __topic_names(current_dir) == ["2.json", "3.json"]
-    assert "Copied 2 forum topics from 2026-01-01; 1 topics with new posts and 0 topics linked by changed addons " \
-           "are fetched" in caplog.messages
+    assert "Copied 2 forum topics from 2026-01-01; 0 new topics, 1 topics with new posts and 0 topics linked by " \
+           "changed addons are fetched" in caplog.messages
+
+
+def test_seed_forum_counts_the_new_category_topics(previous_dir: SnapshotDir, current_dir: SnapshotDir,
+                                                    caplog: pytest.LogCaptureFixture):
+    __write_previous_topics(previous_dir, {1: __topic(1, "2026-01-01", 2), 2: __topic(2, "2026-01-01", 2)})
+    __write_category(current_dir, [__topic(1, "2026-01-01", 2), __topic(2, "2026-01-01", 2),
+                                   __topic(5, "2026-01-02", 1)])
+
+    with caplog.at_level(logging.INFO):
+        IncrementalSeeder(previous_dir, current_dir).seed_forum(set(), set())
+
+    assert __topic_names(current_dir) == ["1.json", "2.json"]
+    assert "Copied 2 forum topics from 2026-01-01; 1 new topics, 0 topics with new posts and 0 topics linked by " \
+           "changed addons are fetched" in caplog.messages
 
 
 def test_seed_forum_copies_the_category_topics_without_new_posts(previous_dir: SnapshotDir, current_dir: SnapshotDir):
