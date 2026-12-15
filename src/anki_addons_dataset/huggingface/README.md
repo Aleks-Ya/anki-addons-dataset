@@ -83,4 +83,14 @@ Every table is a Parquet file and, except `reviews` and `packages`, an Excel fil
 - [Versioning](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/versioning.md)
 
 ## License
-The dataset is `cc0-1.0`. The addon packages under `packages/` stay under their authors' own licenses.
+What this project produces is `cc0-1.0`: the tables and their fields, the derived columns, and the AI summaries and
+tags. Texts written by others are republished as they are and stay under their authors' rights:
+- the addon descriptions (`anki_web.description`, `anki_web.description_html`), and the review texts and author
+  replies in `reviews`;
+- in `history/YYYY-MM-DD/raw.zip`: the AnkiWeb pages, the GitHub READMEs and the Anki Forum posts.
+
+The addon packages under `packages/` stay under their authors' licenses. The
+[AnkiWeb terms](https://ankiweb.net/account/terms) require add-ons to be licensed under the AGPL-3.0 or a compatible
+license, and assume AGPL-3.0 when none is stated. `license` in the `default` config gives each addon's license
+(`license.source` is `ankiweb_terms` for that assumed AGPL-3.0, see
+[license](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/addons.md#license)).
