@@ -59,11 +59,13 @@ AnkiWeb has no license field. `license` is the addon's license as an SPDX id nam
 3. `package_header`: the license most root `.py` files of the package declare (`license_source` `header`, weaker
    evidence, see the [`packages` table](tables.md#packages)).
 4. `readme`: the License section of the GitHub README.
-5. `description`: a license the AnkiWeb description names. Weakest: a description can name the license of a library
-   it uses.
+5. `description`: a license the AnkiWeb description names. A description can name the license of a library it uses.
+6. `ankiweb_terms`: `AGPL-3.0` when no other source names a license, about half the addons. The
+   [AnkiWeb terms](https://ankiweb.net/account/terms) (Sharing Add-ons) say: "As add-ons extend the computer version,
+   they must be licensed under the AGPL3 or a compatible license. If you do not explicitly state a license, it will be
+   assumed to be AGPL3." Weakest: the addon may state a license somewhere these sources do not read.
 
-`license` is `null` when no source names a license: about half the addons declare none anywhere, and their code is then
-all rights reserved by default. A `null` is not proof, as only these sources are read.
+`license` is never `null` from dataset version 2.2 on.
 
 `github.license` is the SPDX id GitHub detects in the repo, `NOASSERTION` when the repo has a license file GitHub cannot
 identify (`null` before dataset version 1.1), `null` without a repo or license file. `package.license` is the license

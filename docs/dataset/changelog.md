@@ -2,6 +2,10 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.2
+A new `license.source` value, `ankiweb_terms`: `AGPL-3.0` for an addon that names no license, which the AnkiWeb terms
+assume. It replaces the `null` `license` of about half the addons.
+
 ## 2.1
 A new `forum.topic_source` value, `topic_link`: a forum Add-ons topic the addon page does not link, whose first post
 links the addon's AnkiWeb page, posted by the addon's author or confirmed by a large language model. Snapshots downloaded

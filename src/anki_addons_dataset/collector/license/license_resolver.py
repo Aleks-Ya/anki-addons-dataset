@@ -13,6 +13,7 @@ log: Logger = logging.getLogger(__name__)
 
 class LicenseResolver:
     __unidentified_github_license: str = "NOASSERTION"
+    __ankiweb_default_license: SpdxLicense = SpdxLicense("AGPL-3.0")
 
     @staticmethod
     def resolve(addon_infos: AddonInfos) -> AddonInfos:
@@ -37,6 +38,7 @@ class LicenseResolver:
             (LicenseSource.PACKAGE_HEADER, LicenseResolver.__package_license(newest, PackageLicenseSource.HEADER)),
             (LicenseSource.README, LicenseClassifier.from_readme(readme) if readme else None),
             (LicenseSource.DESCRIPTION, LicenseClassifier.from_text(addon_info.page.description)),
+            (LicenseSource.ANKIWEB_TERMS, LicenseResolver.__ankiweb_default_license),
         ]
         return next((AddonLicense(spdx_id, source) for source, spdx_id in candidates if spdx_id is not None), None)
 

@@ -43,7 +43,7 @@ def __resolve(addon_info: AddonInfo) -> Optional[AddonLicense]:
     (None, None, __MIT_README, __GPL_DESCRIPTION, AddonLicense(SpdxLicense("MIT"), LicenseSource.README)),
     (None, None, None, __GPL_DESCRIPTION, AddonLicense(SpdxLicense("GPL-3.0"), LicenseSource.DESCRIPTION)),
     (None, "NOASSERTION", None, __GPL_DESCRIPTION, AddonLicense(SpdxLicense("GPL-3.0"), LicenseSource.DESCRIPTION)),
-    (__package(1), None, None, __PLAIN_DESCRIPTION, None),
+    (__package(1), None, None, __PLAIN_DESCRIPTION, AddonLicense(SpdxLicense("AGPL-3.0"), LicenseSource.ANKIWEB_TERMS)),
 ])
 def test_resolve_takes_the_strongest_source(addon_info: AddonInfo, package: Optional[AddonPackage],
                                             github_license: Optional[str], readme: Optional[GithubReadme],
@@ -67,4 +67,4 @@ def test_resolve_works_without_github(addon_info: AddonInfo):
 def test_resolve_logs_the_sources(addon_info: AddonInfo, caplog: pytest.LogCaptureFixture):
     LicenseResolver.resolve(AddonInfos([__addon(addon_info, github_license="MIT"), __addon(addon_info)]))
 
-    assert "Addon licenses by source: {'github': 1}, none: 1" in caplog.text
+    assert "Addon licenses by source: {'ankiweb_terms': 1, 'github': 1}, none: 0" in caplog.text

@@ -7,7 +7,7 @@ SnapshotDate = NewType("SnapshotDate", date)
 ReportDate = NewType("ReportDate", datetime)
 ScriptVersion = NewType("ScriptVersion", str)
 DatasetVersion = NewType("DatasetVersion", str)
-DATASET_VERSION: DatasetVersion = DatasetVersion("2.1")
+DATASET_VERSION: DatasetVersion = DatasetVersion("2.2")
 AddonId = NewType("AddonId", int)
 AddonTitle = NewType("AddonTitle", str)
 AddonRating = NewType("AddonRating", int)
@@ -71,6 +71,7 @@ class LicenseSource(StrEnum):
     PACKAGE_HEADER = "package_header"
     README = "readme"
     DESCRIPTION = "description"
+    ANKIWEB_TERMS = "ankiweb_terms"
 
 
 class AnkiForumTopicSource(StrEnum):
