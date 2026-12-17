@@ -9,7 +9,10 @@ snapshot's `metadata.json` records it as `dataset_version`. Back to the
 - **MINOR** goes up on an additive change: a new table, config, column, file or value.
 - A new snapshot, or the history regenerated without a schema change, changes neither.
 
-Every upload regenerates `history/` too, so all snapshots in one revision share one schema.
+A monthly release regenerates `history/` too, so all its snapshots share one schema with `latest/`. A daily update
+regenerates only `latest/`, so after a code change since the last monthly release `latest/` can be on a newer dataset
+version than `history/` (each snapshot's `metadata.json` names its own) until the next monthly release regenerates
+them all.
 
 ## Revisions
 | Revision                                    | Updated                                                   | Use it for                               |
