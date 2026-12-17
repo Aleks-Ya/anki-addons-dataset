@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 from huggingface_hub import HfApi, RepoFile, RepoFolder, GitRefs, GitRefInfo
 from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError, RepositoryNotFoundError
+from huggingface_hub.utils.sha import git_hash
 
 from anki_addons_dataset.common.data_types import DatasetVersion, SnapshotDate
 from anki_addons_dataset.config.app_config import AppConfig, HuggingFaceConfig
@@ -32,8 +33,24 @@ def __build_bundle(bundle_dir: Path) -> None:
     (latest / "addons.parquet").write_text("parquet")
 
 
-def test_upload_dataset_verifies_access_then_uploads(tmp_path: Path):
+GIT_ATTRIBUTES: bytes = b"*.ankiaddon filter=lfs diff=lfs merge=lfs -text\n"
+
+
+def __upload_api(bundle_dir: Path) -> HfApi:
+    (bundle_dir / ".gitattributes").write_bytes(GIT_ATTRIBUTES)
     api: HfApi = Mock(spec=HfApi)
+    api.get_paths_info.return_value = []
+    return api
+
+
+def __remote_git_attributes(blob_id: str) -> RepoFile:
+    entry: RepoFile = __repo_file(".gitattributes", lfs=False)
+    entry.blob_id = blob_id
+    return entry
+
+
+def test_upload_dataset_verifies_access_then_uploads(tmp_path: Path):
+    api: HfApi = __upload_api(tmp_path)
     api.list_repo_tree.return_value = []
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
 
@@ -43,11 +60,11 @@ def test_upload_dataset_verifies_access_then_uploads(tmp_path: Path):
     assert api.auth_check.call_args.kwargs["write"] is True
     api.upload_folder.assert_called_once()
     assert [name for name, _, _ in api.method_calls] == [
-        "auth_check", "upload_file", "list_repo_tree", "upload_folder"]
+        "auth_check", "get_paths_info", "upload_file", "list_repo_tree", "upload_folder"]
 
 
 def test_upload_dataset_uploads_the_git_attributes_first(tmp_path: Path):
-    api: HfApi = Mock(spec=HfApi)
+    api: HfApi = __upload_api(tmp_path)
     api.list_repo_tree.return_value = []
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
 
@@ -60,6 +77,31 @@ def test_upload_dataset_uploads_the_git_attributes_first(tmp_path: Path):
     assert ".gitattributes" not in api.upload_folder.call_args.kwargs["allow_patterns"]
 
 
+def test_upload_dataset_skips_unchanged_git_attributes(tmp_path: Path):
+    api: HfApi = __upload_api(tmp_path)
+    api.get_paths_info.return_value = [__remote_git_attributes(git_hash(GIT_ATTRIBUTES))]
+    api.list_repo_tree.return_value = []
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.upload_dataset(tmp_path)
+
+    assert api.get_paths_info.call_args.args == (__config().repo_id, [".gitattributes"])
+    assert api.get_paths_info.call_args.kwargs["repo_type"] == "dataset"
+    api.upload_file.assert_not_called()
+    api.upload_folder.assert_called_once()
+
+
+def test_upload_dataset_uploads_changed_git_attributes(tmp_path: Path):
+    api: HfApi = __upload_api(tmp_path)
+    api.get_paths_info.return_value = [__remote_git_attributes(git_hash(b"*.bin filter=lfs\n"))]
+    api.list_repo_tree.return_value = []
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    client.upload_dataset(tmp_path)
+
+    api.upload_file.assert_called_once()
+
+
 def __add_packages(bundle_dir: Path, *names: str) -> None:
     package_dir: Path = bundle_dir / "packages" / "100"
     package_dir.mkdir(parents=True, exist_ok=True)
@@ -70,7 +112,7 @@ def __add_packages(bundle_dir: Path, *names: str) -> None:
 def test_upload_dataset_uploads_only_the_packages_missing_on_the_hub(tmp_path: Path):
     __build_bundle(tmp_path)
     __add_packages(tmp_path, "old.ankiaddon", "new.ankiaddon")
-    api: HfApi = Mock(spec=HfApi)
+    api: HfApi = __upload_api(tmp_path)
     api.list_repo_tree.return_value = [__repo_file("packages/100/old.ankiaddon"), Mock(spec=RepoFolder)]
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
 
@@ -83,7 +125,7 @@ def test_upload_dataset_uploads_only_the_packages_missing_on_the_hub(tmp_path: P
 
 def test_upload_dataset_uploads_again_the_packages_stored_as_regular_files(tmp_path: Path):
     __add_packages(tmp_path, "lfs.ankiaddon", "regular.ankiaddon")
-    api: HfApi = Mock(spec=HfApi)
+    api: HfApi = __upload_api(tmp_path)
     api.list_repo_tree.return_value = [__repo_file("packages/100/lfs.ankiaddon"),
                                        __repo_file("packages/100/regular.ankiaddon", lfs=False)]
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
@@ -96,7 +138,7 @@ def test_upload_dataset_uploads_again_the_packages_stored_as_regular_files(tmp_p
 
 def test_upload_dataset_uploads_every_package_without_remote_packages(tmp_path: Path):
     __add_packages(tmp_path, "a.ankiaddon", "b.ankiaddon")
-    api: HfApi = Mock(spec=HfApi)
+    api: HfApi = __upload_api(tmp_path)
     api.list_repo_tree.side_effect = EntryNotFoundError("packages")
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
 

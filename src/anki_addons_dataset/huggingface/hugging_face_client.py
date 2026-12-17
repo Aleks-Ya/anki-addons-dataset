@@ -6,6 +6,7 @@ from typing import Iterable
 
 from huggingface_hub import HfApi, RepoFolder, RepoFile, GitRefs
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError, HfHubHTTPError
+from huggingface_hub.utils.sha import git_hash
 
 from anki_addons_dataset.common.data_types import HuggingFaceFolder, DatasetVersion, SnapshotDate
 from anki_addons_dataset.config.app_config import HuggingFaceConfig
@@ -15,6 +16,7 @@ log: Logger = logging.getLogger(__name__)
 
 class HuggingFaceClient:
     __packages_dir: str = "packages"
+    __git_attributes: str = ".gitattributes"
 
     def __init__(self, hf_api: HfApi, config: HuggingFaceConfig):
         self.__api: HfApi = hf_api
@@ -30,8 +32,7 @@ class HuggingFaceClient:
         if hf_cache_dir.exists():
             log.info(f"Deleting HF cache folder: {hf_cache_dir}")
             rmtree(hf_cache_dir)
-        self.__api.upload_file(path_or_fileobj=bundle_dir / ".gitattributes", path_in_repo=".gitattributes",
-                               repo_id=self.__repo_id, repo_type="dataset", commit_message="Update .gitattributes")
+        self.__upload_git_attributes(bundle_dir)
         local_packages: set[str] = self.__local_files(bundle_dir, self.__packages_dir)
         new_packages: list[str] = sorted(local_packages - self.__remote_lfs_files(self.__packages_dir))
         log.info(f"Uploading dataset: {self.__repo_id} ({len(new_packages)} new packages, "
@@ -39,6 +40,18 @@ class HuggingFaceClient:
         self.__api.upload_folder(folder_path=bundle_dir, repo_id=self.__repo_id, repo_type="dataset",
                                  allow_patterns=["README.md", "history/*", "latest/*", *new_packages])
         log.info(f"Uploaded dataset: {self.__repo_id}")
+
+    def __upload_git_attributes(self, bundle_dir: Path) -> None:
+        local_file: Path = bundle_dir / self.__git_attributes
+        local_hash: str = git_hash(local_file.read_bytes())
+        remote_entries: list[RepoFile | RepoFolder] = self.__api.get_paths_info(
+            self.__repo_id, [self.__git_attributes], repo_type="dataset")
+        if any(isinstance(entry, RepoFile) and entry.blob_id == local_hash for entry in remote_entries):
+            log.info(f"{self.__git_attributes} is unchanged on the Hub")
+            return
+        self.__api.upload_file(path_or_fileobj=local_file, path_in_repo=self.__git_attributes,
+                               repo_id=self.__repo_id, repo_type="dataset",
+                               commit_message=f"Update {self.__git_attributes}")
 
     def prune_orphans(self, bundle_dir: Path) -> None:
         local_files: set[str] = self.__local_repo_files(bundle_dir)
