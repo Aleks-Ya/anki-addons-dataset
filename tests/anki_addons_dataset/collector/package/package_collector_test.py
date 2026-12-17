@@ -12,9 +12,10 @@ from zipfile import ZipFile, ZipInfo
 import pytest
 from requests import ConnectionError as RequestsConnectionError
 
-from anki_addons_dataset.collector.package.package_cache_index import PackageCacheIndex
+from anki_addons_dataset.collector.package.package_cache_index import PackageCacheIndex, PackageKey
 from anki_addons_dataset.collector.package.package_client import PackageClient, PackageError, PackageLocation
 from anki_addons_dataset.collector.package.package_collector import PackageCollector
+from anki_addons_dataset.collector.package.package_unavailable_list import PackageUnavailableList
 from anki_addons_dataset.common.data_types import AddonBranch, AddonId, AddonInfo, AddonInfos, AnkiPointVersion, \
     AnkiVersion, SnapshotDate
 from anki_addons_dataset.common.working_dir import SnapshotDir, WorkingDir
@@ -278,3 +279,91 @@ def test_a_programming_error_is_not_counted_as_a_failed_package(working_dir: Wor
 
     with pytest.raises(TypeError, match="bug"):
         __collect(working_dir, snapshot_dir, client, addon_infos)
+
+
+def __collect_known(working_dir: WorkingDir, snapshot_dir: SnapshotDir, client: Mock, addon_infos: AddonInfos,
+                    known_unavailable: frozenset[PackageKey]) -> None:
+    index: PackageCacheIndex = PackageCacheIndex.load(working_dir.list_snapshot_dirs())
+    PackageCollector(snapshot_dir, client, index, known_unavailable).collect(addon_infos)
+
+
+def __not_served_client() -> Mock:
+    client: Mock = __client()
+    client.download.side_effect = None
+    client.download.return_value = False
+    return client
+
+
+__KEY: PackageKey = PackageKey(__ADDON_ID, AnkiPointVersion(45), __UPDATED)
+
+
+def test_body_404_is_recorded_as_not_served_without_a_warning(working_dir: WorkingDir, addon_info: AddonInfo,
+                                                              caplog: pytest.LogCaptureFixture):
+    snapshot_dir: SnapshotDir = __snapshot(working_dir, "2026-02-01")
+
+    with caplog.at_level(logging.INFO):
+        __collect(working_dir, snapshot_dir, __not_served_client(), __addon_infos(addon_info, [__branch()]))
+
+    assert PackageUnavailableList.read(snapshot_dir) == {__KEY}
+    assert "not served by AnkiWeb: 1 (0 skipped as known), failed: 0" in caplog.text
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+def test_branch_never_matched_is_recorded_as_not_served(working_dir: WorkingDir, addon_info: AddonInfo):
+    snapshot_dir: SnapshotDir = __snapshot(working_dir, "2026-02-01")
+
+    __collect(working_dir, snapshot_dir, __client(location=__location(22)), __addon_infos(addon_info, [__branch()]))
+
+    assert PackageUnavailableList.read(snapshot_dir) == {__KEY}
+
+
+def test_addon_without_branches_not_served_records_no_key(working_dir: WorkingDir, addon_info: AddonInfo,
+                                                          caplog: pytest.LogCaptureFixture):
+    snapshot_dir: SnapshotDir = __snapshot(working_dir, "2026-02-01")
+    client: Mock = __client()
+    client.locate.return_value = None
+
+    with caplog.at_level(logging.INFO):
+        __collect(working_dir, snapshot_dir, client, __addon_infos(addon_info, []))
+
+    assert PackageUnavailableList.read(snapshot_dir) == frozenset()
+    assert "not served by AnkiWeb: 1 (0 skipped as known), failed: 0" in caplog.text
+
+
+def test_known_unavailable_branch_makes_no_request(working_dir: WorkingDir, addon_info: AddonInfo,
+                                                   caplog: pytest.LogCaptureFixture):
+    snapshot_dir: SnapshotDir = __snapshot(working_dir, "2026-02-01")
+    client: Mock = __client()
+
+    with caplog.at_level(logging.INFO):
+        __collect_known(working_dir, snapshot_dir, client, __addon_infos(addon_info, [__branch()]),
+                        frozenset({__KEY}))
+
+    client.locate.assert_not_called()
+    client.download.assert_not_called()
+    assert PackageUnavailableList.read(snapshot_dir) == {__KEY}
+    assert "not served by AnkiWeb: 1 (1 skipped as known)" in caplog.text
+
+
+def test_known_unavailable_branch_updated_again_is_requested(working_dir: WorkingDir, addon_info: AddonInfo):
+    snapshot_dir: SnapshotDir = __snapshot(working_dir, "2026-02-01")
+    client: Mock = __client()
+
+    __collect_known(working_dir, snapshot_dir, client, __addon_infos(addon_info, [__branch()]),
+                    frozenset({PackageKey(__ADDON_ID, AnkiPointVersion(45), date(2025, 6, 1))}))
+
+    assert [file.name for file in __files(snapshot_dir)] == [__exp_name(__zip_bytes())]
+    assert PackageUnavailableList.read(snapshot_dir) == frozenset()
+
+
+def test_a_request_failure_warns_to_re_run_the_download(working_dir: WorkingDir, addon_info: AddonInfo,
+                                                        caplog: pytest.LogCaptureFixture):
+    snapshot_dir: SnapshotDir = __snapshot(working_dir, "2026-02-01")
+    client: Mock = __client()
+    client.locate.side_effect = RequestsConnectionError("reset")
+
+    with caplog.at_level(logging.WARNING):
+        __collect(working_dir, snapshot_dir, client, __addon_infos(addon_info, [__branch()]))
+
+    assert "1 packages failed. Re-run the 'download' operation to retry them." in caplog.text
+    assert PackageUnavailableList.read(snapshot_dir) == frozenset()

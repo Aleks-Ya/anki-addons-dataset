@@ -136,7 +136,8 @@ addons link and every category topic are copied, except a category topic whose s
 `posts_count` differs from the category list: the topics with new posts are fetched, whether an addon links them or
 not, and so is a topic left stale by an older daily run. A linked topic outside the Add-ons category is always copied,
 because the category list cannot show its new posts (a full download fetches every topic). Packages are hardlinked
-from earlier snapshots as in any download. An unchanged addon keeps the previous AnkiWeb page, so a description edited without a new
+from earlier snapshots as in any download, and a branch the base snapshot recorded as not served by AnkiWeb
+(`package-unavailable.json`, see [Addon packages](addon-packages.md)) is not requested again. An unchanged addon keeps the previous AnkiWeb page, so a description edited without a new
 Modified date shows up only after the next full download.
 
 The new snapshot records the base date and the changed addon ids in `1-raw/incremental.json`. A download

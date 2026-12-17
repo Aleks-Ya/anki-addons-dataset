@@ -79,6 +79,9 @@ class SnapshotDir:
     def get_package_list_file(self) -> Path:
         return self.get_raw_dir() / "package-list.json"
 
+    def get_package_unavailable_file(self) -> Path:
+        return self.get_raw_dir() / "package-unavailable.json"
+
     def get_addon_infos_dump(self) -> Path:
         return self.__snapshot_dir / "addon-infos.json"
 

@@ -65,9 +65,14 @@ GET /shared/download/<addon id>?v=2.1&p=<point version>
   often differs from the page date. It is not used.
 - Branches can overlap. A page listing `2.1.24-2.1.36` and `2.1.36-2.1.38` gets the lower branch for `p=36`,
   so a branch whose `p=min` lands elsewhere is requested again with `p=max`.
-- A package can be missing: one addon of 50 had a valid redirect and then a 404. It gets a warning and is
-  retried on the next run, as is a package that fails with a request or file system error or an unexpected
-  redirect. Any other error stops DOWNLOAD.
+- AnkiWeb does not serve some packages. On 2026-12-17, 49 addons with only a `2.1.0` branch updated in 2017-2019
+  redirected to a download that answers 404, and one branch was never reached because its `p=min` and `p=max`
+  redirect to another branch. Such a branch is logged at INFO as not served by AnkiWeb and recorded in
+  `package-unavailable.json`. An incremental download does not request a branch its base snapshot recorded; a
+  full download requests all of them again. A new upload changes the branch's `updated` date, so it is requested
+  again either way.
+- A package that fails with a request or file system error, an unexpected status or redirect, or an invalid zip
+  gets a warning and is retried on the next run. Any other error stops DOWNLOAD.
 - The responses have no `ETag` or `Last-Modified`, so conditional requests are not possible.
 
 ## Layout
@@ -75,6 +80,7 @@ GET /shared/download/<addon id>?v=2.1&p=<point version>
 history/YYYY-MM-DD/1-raw/
     5-package/{addon-id}/{min point version}-{branch updated}-{sha256}.ankiaddon
     package-list.json
+    package-unavailable.json
 ```
 The name holds the full SHA-256 of the file. The scan cache, the analyzer cache and `DuplicateResolver` take two
 files with one name for the same bytes, also across addons, so a shortened hash would let an author collide a

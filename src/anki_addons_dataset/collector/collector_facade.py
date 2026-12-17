@@ -43,9 +43,10 @@ from anki_addons_dataset.collector.github.github_service import GithubService
 from anki_addons_dataset.collector.license.license_resolver import LicenseResolver
 from anki_addons_dataset.collector.overrider.overrider import Overrider
 from anki_addons_dataset.collector.package.package_analyzer import PackageAnalyzer
-from anki_addons_dataset.collector.package.package_cache_index import PackageCacheIndex
+from anki_addons_dataset.collector.package.package_cache_index import PackageCacheIndex, PackageKey
 from anki_addons_dataset.collector.package.package_client import PackageClient
 from anki_addons_dataset.collector.package.package_collector import PackageCollector
+from anki_addons_dataset.collector.package.package_unavailable_list import PackageUnavailableList
 from anki_addons_dataset.collector.package.package_enricher import PackageEnricher
 from anki_addons_dataset.collector.package.package_forum_links import PackageForumLinks
 from anki_addons_dataset.collector.raw_metadata_collector import RawMetadataCollector
@@ -91,7 +92,9 @@ class CollectorFacade:
         AnkiVersionsCollector(GithubService(snapshot_dir, github_rest_client, prev_snapshot_dir)).download()
         addon_infos: AddonInfos = self.__collect(snapshot_dir, False, prev_snapshot_dir, seeder=seeder)
         cache_index: PackageCacheIndex = PackageCacheIndex.load(self.__working_dir.list_snapshot_dirs())
-        PackageCollector(snapshot_dir, PackageClient(), cache_index).collect(addon_infos)
+        known_unavailable: frozenset[PackageKey] = PackageUnavailableList.read(prev_snapshot_dir) \
+            if incremental and prev_snapshot_dir is not None else frozenset()
+        PackageCollector(snapshot_dir, PackageClient(), cache_index, known_unavailable).collect(addon_infos)
         SampleCollector(snapshot_dir).set_addons(self.__config.sample.addons)
         if not raw_metadata_collector.read_metadata().finish_timestamp:
             raw_metadata_collector.set_finish_datetime(datetime.now().replace(microsecond=0))

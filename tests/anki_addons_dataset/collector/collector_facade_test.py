@@ -17,13 +17,15 @@ from anki_addons_dataset.collector.ai.provider.ai_provider import AiInstructions
     AiResponseText
 from anki_addons_dataset.collector.collector_facade import CollectorFacade
 from anki_addons_dataset.collector.incremental.incremental_seeder import IncrementalSeeder
+from anki_addons_dataset.collector.package.package_cache_index import PackageKey
+from anki_addons_dataset.collector.package.package_unavailable_list import PackageUnavailableList
 from anki_addons_dataset.collector.raw_metadata_collector import RawMetadataCollector
 from anki_addons_dataset.collector.scan.clamav_scanner import ClamavVersion
 from anki_addons_dataset.collector.scan.scan_cache_index import ScanCacheIndex
 from anki_addons_dataset.collector.sample_collector import SampleCollector
-from anki_addons_dataset.common.data_types import AddonInfos, ElementWaitTimeout, PageLoadTimeout, ReportDate, \
-    ScriptVersion, SnapshotDate, AiModel, AddonPackage, AddonPackages, AddonReview, AnkiPointVersion, LanguageName, \
-    ReviewVote, PackageScan
+from anki_addons_dataset.common.data_types import AddonId, AddonInfos, ElementWaitTimeout, PageLoadTimeout, \
+    ReportDate, ScriptVersion, SnapshotDate, AiModel, AddonPackage, AddonPackages, AddonReview, AnkiPointVersion, \
+    LanguageName, ReviewVote, PackageScan
 from anki_addons_dataset.common.json_helper import JsonHelper
 from anki_addons_dataset.common.working_dir import SnapshotDir, WorkingDir
 from anki_addons_dataset.config.app_config import AppConfig
@@ -41,6 +43,7 @@ __PAGE_DOWNLOADER: str = "anki_addons_dataset.collector.collector_facade.PageDow
 __ADDON_INFOS_COLLECTOR: str = "anki_addons_dataset.collector.collector_facade.AddonInfosCollector"
 __AI_PROVIDER_FACTORY: str = "anki_addons_dataset.collector.collector_facade.AiProviderFactory"
 __CLAMAV_SCANNER: str = "anki_addons_dataset.collector.collector_facade.ClamavScanner"
+__UNAVAILABLE_KEY: PackageKey = PackageKey(AddonId(100), AnkiPointVersion(0), date(2018, 12, 27))
 __PACKAGE_NAME: str = f"45-2026-01-15-{'0123456789abcdef' * 4}.ankiaddon"
 __SCANNED_PACKAGE_NAME: str = f"45-2025-01-01-{'a' * 64}.ankiaddon"
 
@@ -67,6 +70,21 @@ def test_download_snapshot_collects_packages_of_scraped_addons(
     package_collector.return_value.collect.assert_called_once_with(addon_infos)
     assert package_collector.call_args.args[0] == snapshot_dir
 
+
+@pytest.mark.parametrize("incremental, expected", [(True, {__UNAVAILABLE_KEY}), (False, set())])
+def test_download_snapshot_skips_the_base_unavailable_packages_only_when_incremental(
+        collector_facade: CollectorFacade, working_dir: WorkingDir, addon_infos: AddonInfos,
+        incremental: bool, expected: set[PackageKey]):
+    base_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date(2025, 1, 1))).create()
+    RawMetadataCollector(base_dir).set_finish_datetime(datetime(2025, 1, 1, 12, 0, 0))
+    PackageUnavailableList.write(base_dir, {__UNAVAILABLE_KEY})
+
+    with patch(__COLLECT, return_value=addon_infos), \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            patch("anki_addons_dataset.collector.collector_facade.PackageCollector") as package_collector:
+        collector_facade.download_snapshot(SnapshotDate(date(2025, 2, 1)), incremental)
+
+    assert package_collector.call_args.args[3] == expected
 
 def test_report_snapshots_exports_packages(
         collector_facade: CollectorFacade, snapshot_dir: SnapshotDir, addon_infos: AddonInfos,

@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from requests import RequestException, Response, Session
 
+from anki_addons_dataset.collector.package.package_cache_index import PackageKey
 from anki_addons_dataset.common.data_types import AddonId, AnkiPointVersion
 
 log: Logger = logging.getLogger(__name__)
@@ -17,6 +18,12 @@ log: Logger = logging.getLogger(__name__)
 
 class PackageError(Exception):
     pass
+
+
+class PackageUnavailableError(PackageError):
+    def __init__(self, message: str, key: Optional[PackageKey]) -> None:
+        super().__init__(message)
+        self.key: Optional[PackageKey] = key
 
 
 @dataclass(frozen=True)
