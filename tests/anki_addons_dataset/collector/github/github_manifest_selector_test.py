@@ -1,6 +1,9 @@
+import logging
 from dataclasses import replace
 from datetime import date
 from typing import Optional
+
+import pytest
 
 from anki_addons_dataset.collector.github.github_manifest_selector import GithubManifestSelector
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AddonManifest, AddonPackage, \
@@ -48,6 +51,15 @@ def test_the_package_manifest_matches_by_package_then_name(addon_info: AddonInfo
     by_name: AddonInfo = __addon(addon_info, [__root, __a], [__package([], '{"package": "x", "name": "Addon A"}')])
     assert __select(by_package) == ("a/manifest.json", __a.manifest)
     assert __select(by_name) == ("a/manifest.json", __a.manifest)
+
+
+def test_a_malformed_package_manifest_falls_through_to_the_file_names(addon_info: AddonInfo,
+                                                                        caplog: pytest.LogCaptureFixture):
+    addon: AddonInfo = __addon(addon_info, [__root, __a], [__package(["a.py"], '{"package": {"name": "a"}}')])
+    with caplog.at_level(logging.INFO):
+        assert __select(addon) == ("a/manifest.json", __a.manifest)
+    assert f"Ignoring malformed manifest.json (addon 1234567 package 45-2026-01-01-{'a' * 64}.ankiaddon): " \
+           "'package' is not a string" in caplog.messages
 
 
 def test_the_newest_branch_is_used(addon_info: AddonInfo):

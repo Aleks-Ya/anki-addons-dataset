@@ -1,15 +1,17 @@
 import json
 from typing import Any, Optional
-import logging
-from logging import Logger
 
 from anki_addons_dataset.common.data_types import AddonManifest, AnkiPointVersion, URL
 
-log: Logger = logging.getLogger(__name__)
+
+class MalformedManifestError(Exception):
+    pass
 
 
 class ManifestParser:
-    """Parses an Anki addon `manifest.json` body into an AddonManifest (best-effort; None on malformed JSON)."""
+    """Parses an Anki addon `manifest.json` body into an AddonManifest (None when empty or not an object).
+
+    Raises MalformedManifestError for invalid JSON or a non-string `package`/`name`/`homepage`."""
 
     @staticmethod
     def parse(content: Optional[str]) -> Optional[AddonManifest]:
@@ -17,9 +19,8 @@ class ManifestParser:
             return None
         try:
             data: dict[str, Any] = json.loads(content)
-        except ValueError:  # json.JSONDecodeError subclasses ValueError
-            log.info("Could not parse manifest.json")
-            return None
+        except ValueError as e:  # json.JSONDecodeError subclasses ValueError
+            raise MalformedManifestError("invalid JSON") from e
         if not isinstance(data, dict):
             return None
         # Per the Anki spec, `package` (the add-on folder name) and `name` are required strings.
@@ -27,13 +28,11 @@ class ManifestParser:
         # cannot be represented/exported, so ignore the whole manifest rather than coercing fields.
         package: Any = data.get("package")
         if not isinstance(package, str):
-            log.info("Ignoring malformed manifest.json: 'package' is not a string")
-            return None
+            raise MalformedManifestError("'package' is not a string")
         name: Any = data.get("name")
         homepage: Any = data.get("homepage")
         if not ManifestParser.__str_or_absent(name) or not ManifestParser.__str_or_absent(homepage):
-            log.info("Ignoring malformed manifest.json: a string field has a non-string value")
-            return None
+            raise MalformedManifestError("a string field has a non-string value")
         conflicts: Any = data.get("conflicts", [])
         return AddonManifest(
             package=package,

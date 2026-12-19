@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import date, datetime
@@ -402,6 +403,22 @@ def test_get_manifest_files(github_service: GithubService, github_rest_client: G
         AddonManifest(package="note_size", name="Note Size", conflicts=["123"], min_point_version=45,
                       max_point_version=None, homepage="https://example.com", mod=1678900000),
         ["manifest.json"])]
+
+
+def test_get_manifest_files_malformed(github_service: GithubService, github_rest_client: GithubRestClient,
+                                      github_repo: GithubRepo, caplog: pytest.LogCaptureFixture):
+    encoded: str = base64.b64encode(b'{"package":{"name":"x"}}').decode("ascii")
+    github_rest_client.get_from_url = __mock_by_url({
+        "https://api.github.com/repos/John/app/git/trees/HEAD?recursive=1":
+            """{"tree":[{"path":"src/manifest.json"}],"truncated":false}""",
+        "https://api.github.com/repos/John/app/contents/src/manifest.json":
+            f'{{"encoding":"base64","content":"{encoded}"}}',
+    })
+    with caplog.at_level(logging.INFO):
+        assert github_service.get_manifest_files(github_repo) == [
+            GithubManifestFile("src/manifest.json", None, ["manifest.json"])]
+    assert "Ignoring malformed manifest.json (GitHub John/app: src/manifest.json): 'package' is not a string" \
+           in caplog.messages
 
 
 def test_get_manifest_files_absent(github_service: GithubService, github_rest_client: GithubRestClient,

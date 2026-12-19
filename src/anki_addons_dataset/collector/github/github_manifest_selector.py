@@ -5,7 +5,7 @@ from collections import Counter
 from logging import Logger
 from typing import Callable, Optional
 
-from anki_addons_dataset.collector.github.handler.manifest_parser import ManifestParser
+from anki_addons_dataset.collector.github.handler.manifest_parser import MalformedManifestError, ManifestParser
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AddonManifest, AddonPackage, \
     GithubInfo, GithubManifestFile
 
@@ -42,7 +42,8 @@ class GithubManifestSelector:
             if addon_info.package and addon_info.package.branches else None
         rules: list[tuple[str, Callable[[], Optional[GithubManifestFile]]]] = [
             ("addon_id", lambda: GithubManifestSelector.__by_addon_id(addon_info.header.id, manifest_files)),
-            ("package_manifest", lambda: GithubManifestSelector.__by_package_manifest(package, manifest_files)),
+            ("package_manifest", lambda: GithubManifestSelector.__by_package_manifest(
+                addon_info.header.id, package, manifest_files)),
             ("file_names", lambda: GithubManifestSelector.__by_file_names(package, manifest_files))]
         for rule, choose in rules:
             manifest_file: Optional[GithubManifestFile] = choose()
@@ -59,9 +60,10 @@ class GithubManifestSelector:
             and id_pattern.search(manifest_file.manifest.homepage)])
 
     @staticmethod
-    def __by_package_manifest(package: Optional[AddonPackage],
+    def __by_package_manifest(addon_id: AddonId, package: Optional[AddonPackage],
                               manifest_files: list[GithubManifestFile]) -> Optional[GithubManifestFile]:
-        package_manifest: Optional[AddonManifest] = ManifestParser.parse(package.manifest_json) if package else None
+        package_manifest: Optional[AddonManifest] = GithubManifestSelector.__parse_package_manifest(
+            addon_id, package) if package else None
         if package_manifest is None:
             return None
         for value in [package_manifest.package, package_manifest.name]:
@@ -73,6 +75,14 @@ class GithubManifestSelector:
             if len(matches) == 1:
                 return matches[0]
         return None
+
+    @staticmethod
+    def __parse_package_manifest(addon_id: AddonId, package: AddonPackage) -> Optional[AddonManifest]:
+        try:
+            return ManifestParser.parse(package.manifest_json)
+        except MalformedManifestError as e:
+            log.info(f"Ignoring malformed manifest.json (addon {addon_id} package {package.file_name}): {e}")
+            return None
 
     @staticmethod
     def __by_file_names(package: Optional[AddonPackage],

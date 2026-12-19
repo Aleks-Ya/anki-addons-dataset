@@ -1,4 +1,6 @@
-from anki_addons_dataset.collector.github.handler.manifest_parser import ManifestParser
+import pytest
+
+from anki_addons_dataset.collector.github.handler.manifest_parser import MalformedManifestError, ManifestParser
 from anki_addons_dataset.common.data_types import AddonManifest
 
 
@@ -19,8 +21,9 @@ def test_parse_none_and_empty():
     assert ManifestParser.parse("") is None
 
 
-def test_parse_malformed_json_returns_none():
-    assert ManifestParser.parse("{not json") is None
+def test_parse_malformed_json_raises():
+    with pytest.raises(MalformedManifestError, match="invalid JSON"):
+        ManifestParser.parse("{not json")
 
 
 def test_parse_non_object_returns_none():
@@ -34,16 +37,19 @@ def test_parse_ignores_non_int_versions():
     assert manifest.mod is None
 
 
-def test_parse_object_package_is_ignored():
+def test_parse_object_package_raises():
     content: str = """{"package":{"name":"Pronounce Symbol Generator","version":"1.0.0",
         "description":"Easily add phonetic symbols to your notes!","author":"omuomuMG"}}"""
-    assert ManifestParser.parse(content) is None
+    with pytest.raises(MalformedManifestError, match="'package' is not a string"):
+        ManifestParser.parse(content)
 
 
-def test_parse_missing_package_is_ignored():
-    assert ManifestParser.parse("""{"name":"X"}""") is None
+def test_parse_missing_package_raises():
+    with pytest.raises(MalformedManifestError, match="'package' is not a string"):
+        ManifestParser.parse("""{"name":"X"}""")
 
 
-def test_parse_non_string_name_or_homepage_ignored():
-    assert ManifestParser.parse("""{"package":"x","name":{"a":1}}""") is None
-    assert ManifestParser.parse("""{"package":"x","homepage":{"a":1}}""") is None
+@pytest.mark.parametrize("content", ["""{"package":"x","name":{"a":1}}""", """{"package":"x","homepage":{"a":1}}"""])
+def test_parse_non_string_name_or_homepage_raises(content: str):
+    with pytest.raises(MalformedManifestError, match="a string field has a non-string value"):
+        ManifestParser.parse(content)

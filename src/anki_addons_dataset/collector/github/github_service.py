@@ -18,7 +18,7 @@ from anki_addons_dataset.collector.github.handler.dependencies_parser import Dep
 from anki_addons_dataset.collector.github.handler.issue_history_repo_handler import IssueHistoryRepoHandler
 from anki_addons_dataset.collector.github.handler.languages_repo_handler import LanguagesRepoHandler
 from anki_addons_dataset.collector.github.handler.last_commit_repo_handler import LastCommitRepoHandler
-from anki_addons_dataset.collector.github.handler.manifest_parser import ManifestParser
+from anki_addons_dataset.collector.github.handler.manifest_parser import MalformedManifestError, ManifestParser
 from anki_addons_dataset.collector.github.handler.participation_repo_handler import ParticipationRepoHandler
 from anki_addons_dataset.collector.github.handler.readme_repo_handler import ReadmeRepoHandler
 from anki_addons_dataset.collector.github.handler.releases_repo_handler import ReleasesRepoHandler
@@ -124,9 +124,18 @@ class GithubService:
         for index, path in enumerate(paths):
             raw_name: str = "manifest" if index == 0 else \
                 f"manifest-{hashlib.sha1(path.encode()).hexdigest()[:12]}"
-            manifest: Optional[AddonManifest] = ManifestParser.parse(self.__get_contents(repo, path, raw_name))
+            manifest: Optional[AddonManifest] = GithubService.__parse_manifest(
+                self.__get_contents(repo, path, raw_name), repo, path)
             manifest_files.append(GithubManifestFile(path, manifest, self.__dir_files(file_paths, path, paths)))
         return manifest_files
+
+    @staticmethod
+    def __parse_manifest(content: Optional[str], repo: GithubRepo, path: str) -> Optional[AddonManifest]:
+        try:
+            return ManifestParser.parse(content)
+        except MalformedManifestError as e:
+            log.info(f"Ignoring malformed manifest.json (GitHub {repo.get_id()}: {path}): {e}")
+            return None
 
     def get_dependencies(self, repo: GithubRepo) -> list[DependencyName]:
         dependencies: list[DependencyName] = []
