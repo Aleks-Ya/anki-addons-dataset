@@ -188,6 +188,29 @@ def test_run_daily_of_a_sampled_run_skips_upload(monkeypatch: MonkeyPatch, tmp_p
     assert Operation.UPLOAD not in [operation for operation, _ in __steps(process)]
 
 
+@freeze_time("2027-01-01 08:00:00")
+def test_run_monthly_runs_today_in_full_and_hides_the_date_from_the_offline_steps(
+        monkeypatch: MonkeyPatch, tmp_path: Path):
+    today: SnapshotDate = SnapshotDate(date(2027, 1, 1))
+    monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "monthly", "-w", str(tmp_path / "working-dir"),
+                                      "-c", str(tmp_path / "missing-config.yaml")])
+    with patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        addon_catalog._run()
+
+    assert __steps(facade_class.return_value.process) == [
+        (Operation.INFO, today), (Operation.DOWNLOAD, today), (Operation.SCAN, None), (Operation.AI, None),
+        (Operation.PARSE, None), (Operation.REPORT, None), (Operation.BUNDLE, today), (Operation.UPLOAD, today)]
+    assert facade_class.call_args.args[5] is False
+
+
+def test_run_monthly_of_a_sampled_run_skips_upload(monkeypatch: MonkeyPatch, tmp_path: Path):
+    process: Mock = __run(monkeypatch, tmp_path, "monthly", "-d", "2025-01-01", "--sample-addons", "5")
+
+    assert Operation.UPLOAD not in [operation for operation, _ in __steps(process)]
+
+
 def test_run_passes_the_date_to_an_explicit_parse(monkeypatch: MonkeyPatch, tmp_path: Path):
     process: Mock = __run(monkeypatch, tmp_path, "parse", "-d", "2025-01-01")
 

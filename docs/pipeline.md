@@ -19,6 +19,7 @@ anki-addons-dataset info                                       # one step
 anki-addons-dataset init download -d 2026-01-01 scan ai parse  # several steps
 anki-addons-dataset all -d 2026-01-01                          # info init download scan ai parse report bundle upload
 anki-addons-dataset daily                                      # today's incremental update, see Incremental download
+anki-addons-dataset monthly                                    # today's monthly release: info download scan ai parse report bundle upload
 ```
 
 ## Snapshot date (`-d`)
@@ -39,7 +40,8 @@ The date must name a snapshot that was already downloaded, otherwise the step fa
 
 Inside `all`, `-d` is the date `download` scrapes. The `scan`, `ai`, `parse` and `report` steps of `all` still
 process every snapshot. They take the date only when they are named explicitly, as in
-`download parse report -d 2026-01-01`. Inside `daily` the date, today by default, reaches all of them.
+`download parse report -d 2026-01-01`. `monthly` treats the date the same way, today by default. Inside `daily`
+the date, today by default, reaches all of them. `monthly` refuses `daily` and `--incremental`: its download is full.
 
 There are three ways to run it, depending on which version you need, plus a sampled run for
 testing a change quickly:

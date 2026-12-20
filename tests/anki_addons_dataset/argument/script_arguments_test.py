@@ -183,11 +183,41 @@ def test_daily_keeps_an_explicit_date(monkeypatch: MonkeyPatch):
     assert ScriptArguments().get_snapshot_date() == SnapshotDate(date(2026, 1, 2))
 
 
+def test_monthly_expands_to_every_step_but_init_without_incremental(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'monthly'])
+    arguments: ScriptArguments = ScriptArguments()
+    assert arguments.get_operations() == [
+        Operation.INFO, Operation.DOWNLOAD, Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT,
+        Operation.BUNDLE, Operation.UPLOAD]
+    assert arguments.is_monthly()
+    assert not arguments.is_daily()
+    assert not arguments.is_incremental()
+
+
+@freeze_time("2027-01-01 08:00:00")
+def test_monthly_defaults_to_today(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'monthly'])
+    assert ScriptArguments().get_snapshot_date() == SnapshotDate(date(2027, 1, 1))
+
+
+def test_monthly_keeps_an_explicit_date(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'monthly', '-d', '2027-01-02'])
+    assert ScriptArguments().get_snapshot_date() == SnapshotDate(date(2027, 1, 2))
+
+
+@pytest.mark.parametrize("extra", [['daily'], ['--incremental']])
+def test_monthly_rejects_an_incremental_download(monkeypatch: MonkeyPatch, extra: list[str]):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'monthly', *extra])
+    with pytest.raises(SystemExit):
+        ScriptArguments()
+
+
 def test_a_plain_download_has_no_default_date(monkeypatch: MonkeyPatch):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download'])
     arguments: ScriptArguments = ScriptArguments()
     assert arguments.get_snapshot_date() is None
     assert not arguments.is_daily()
+    assert not arguments.is_monthly()
     assert not arguments.is_incremental()
 
 

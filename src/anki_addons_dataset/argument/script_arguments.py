@@ -35,10 +35,12 @@ class ScriptArguments:
         parser.add_argument('--sample-snapshots', type=self.__valid_sample_size, default=None)
         parser.add_argument('--incremental', action='store_true')
         self.namespace: Namespace = parser.parse_intermixed_args()
+        if self.is_monthly() and (self.is_daily() or self.namespace.incremental):
+            parser.error("'monthly' makes a full snapshot: it cannot be combined with 'daily' or '--incremental'")
 
     def get_snapshot_date(self) -> Optional[SnapshotDate]:
         snapshot_date: Optional[SnapshotDate] = self.namespace.snapshot_date
-        if snapshot_date is None and self.is_daily():
+        if snapshot_date is None and (self.is_daily() or self.is_monthly()):
             return SnapshotDate(date.today())
         return snapshot_date
 
@@ -47,7 +49,7 @@ class ScriptArguments:
         for operation in self.namespace.operations:
             if operation.lower() == "all":
                 operations.extend(Operation)
-            elif operation.lower() == "daily":
+            elif operation.lower() in ("daily", "monthly"):
                 operations.extend(member for member in Operation if member != Operation.INIT)
             else:
                 operations.append(Operation[operation.upper()])
@@ -55,6 +57,9 @@ class ScriptArguments:
 
     def is_daily(self) -> bool:
         return any(name.lower() == "daily" for name in self.namespace.operations)
+
+    def is_monthly(self) -> bool:
+        return any(name.lower() == "monthly" for name in self.namespace.operations)
 
     def has_explicit_operation(self, operation: Operation) -> bool:
         return any(name.lower() == operation.value for name in self.namespace.operations)

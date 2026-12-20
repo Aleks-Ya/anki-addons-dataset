@@ -40,6 +40,8 @@ deletes the older incremental snapshots from the working directory (see
 8. Create a bundle: `uvx anki-addons-dataset bundle`
 9. Upload the bundle: `uvx anki-addons-dataset upload`
 
+Steps 3 to 9 are also one command, `uvx anki-addons-dataset monthly`, as under [From sources](#from-sources).
+
 Each step does what the same step under [From sources](#from-sources) does. To pin a release, run every command as
 `uvx --from anki-addons-dataset==X.Y.Z anki-addons-dataset ...`, so all steps run the same version.
 
@@ -61,6 +63,13 @@ Each step does what the same step under [From sources](#from-sources) does. To p
 8. Generate reports: `uv run anki-addons-dataset report` (creates `~/anki-addons-dataset/history/YYYY-MM-DD/3-final`)
 9. Create a bundle: `uv run anki-addons-dataset bundle` (creates `~/anki-addons-dataset/bundle`)
 10. Upload the bundle: `uv run anki-addons-dataset upload` (syncs `~/anki-addons-dataset/bundle` to HuggingFace)
+
+Steps 4 to 10 are also one command: `uv run anki-addons-dataset monthly` runs `info download scan ai parse report
+bundle upload` for today's snapshot (`-d 2026-01-02` names another date). Only `download`, `bundle` and `upload` get
+the date, so `scan`, `ai`, `parse` and `report` process every snapshot, as the steps above do. Run it instead of
+`daily` on that day: a full download refuses a date that already has an incremental snapshot. If it fails, resume
+with the steps that remain, e.g. `uv run anki-addons-dataset ai && uv run anki-addons-dataset parse report bundle
+upload` after an `ai` failure (without `-d`, which would limit the named offline steps to that one snapshot).
 
 ## After the upload
 1. Restart the visualization space: https://huggingface.co/spaces/Ya-Alex/anki-addons

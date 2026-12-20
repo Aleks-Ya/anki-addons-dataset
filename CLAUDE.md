@@ -32,12 +32,15 @@ uv run pytest -v --cov=anki_addons_dataset --cov-report=xml --cov-branch
 # A single invocation accepts any subset of steps; `all` expands to `info` + the full eight-step sequence.
 # `daily` = `info download --incremental scan ai parse report bundle upload` for today's snapshot only
 # (docs/pipeline.md#5-incremental-download; docs/dataset-release.md#daily-update has the steps).
+# `monthly` = the same steps with a full download, for today's snapshot unless `-d` names one; only download, bundle
+# and upload get the date, so scan, ai, parse and report process every snapshot (docs/dataset-release.md).
 # `info` logs the version and configuration, then checks the GitHub token, the AI key (one tiny paid answer),
 # HuggingFace write access and the clamd signature database, all over the network (docs/pipeline.md#steps).
 # A run of any step but `info` holds an exclusive lock on <working_dir>/run.lock (`RunLock`, the holder's pid and
 # start time inside); a second run on the same working dir fails at once instead of mixing their writes.
 uv run anki-addons-dataset all -d 2026-01-01  # full pipeline (info first)
 uv run anki-addons-dataset daily              # the daily update of latest/ (uploads; never run as `all`)
+uv run anki-addons-dataset monthly            # the monthly release: a full snapshot, added to history/ and tagged
 uv run anki-addons-dataset info               # print version + config only
 uv run anki-addons-dataset init
 uv run anki-addons-dataset download -d 2026-01-01
