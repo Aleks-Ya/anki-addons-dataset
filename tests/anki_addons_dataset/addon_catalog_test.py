@@ -237,6 +237,19 @@ def test_run_auto_runs_the_chosen_meta_operation(monkeypatch: MonkeyPatch, tmp_p
     assert facade_class.call_args.args[5] is incremental
 
 
+def test_run_auto_runs_no_step_when_nothing_is_due(monkeypatch: MonkeyPatch, tmp_path: Path):
+    monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "auto", "-w", str(tmp_path / "working-dir"),
+                                      "-c", str(tmp_path / "missing-config.yaml")])
+    with patch.object(addon_catalog, "AutoSelector") as selector_class, \
+            patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        selector_class.return_value.select.return_value = None
+        addon_catalog._run()
+
+    facade_class.return_value.process.assert_not_called()
+
+
 def test_run_passes_the_date_to_an_explicit_parse(monkeypatch: MonkeyPatch, tmp_path: Path):
     process: Mock = __run(monkeypatch, tmp_path, "parse", "-d", "2025-01-01")
 

@@ -57,7 +57,9 @@ def _run() -> None:
     working_dir: WorkingDir = WorkingDir(config.working_dir, config.sample.snapshots)
     if arguments.is_auto():
         today: SnapshotDate = arguments.get_snapshot_date() or SnapshotDate(date.today())
-        choice: AutoChoice = AutoSelector(working_dir, hugging_face_client).select(today)
+        choice: Optional[AutoChoice] = AutoSelector(working_dir, hugging_face_client).select(today)
+        if choice is None:
+            return
         arguments.resolve_auto(choice.meta, choice.snapshot_date)
 
     operations: list[Operation] = _upload_free(arguments.get_operations(), arguments, config)

@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Optional
 from unittest.mock import Mock
 
 import pytest
@@ -20,10 +21,16 @@ def __incremental(working_dir: WorkingDir, day: str) -> None:
     snapshot_dir.get_incremental_file().write_text('{"base": "2027-01-01", "changed": []}')
 
 
-def __select(working_dir: WorkingDir, released: set[str], today: SnapshotDate = TODAY) -> AutoChoice:
+def __select_or_none(working_dir: WorkingDir, released: set[str], today: SnapshotDate = TODAY) -> Optional[AutoChoice]:
     client: Mock = Mock()
     client.has_release.side_effect = lambda snapshot_date: snapshot_date.isoformat() in released
     return AutoSelector(working_dir, client).select(today)
+
+
+def __select(working_dir: WorkingDir, released: set[str], today: SnapshotDate = TODAY) -> AutoChoice:
+    choice: Optional[AutoChoice] = __select_or_none(working_dir, released, today)
+    assert choice is not None
+    return choice
 
 
 def test_an_empty_history_needs_a_release(working_dir: WorkingDir):
@@ -41,6 +48,16 @@ def test_a_released_month_gets_a_daily_update(working_dir: WorkingDir, caplog: L
 
     assert (choice.meta, choice.snapshot_date) == ("daily", TODAY)
     assert "auto → daily 2027-01-15" in caplog.text
+
+
+def test_a_released_full_snapshot_of_today_needs_nothing(working_dir: WorkingDir, caplog: LogCaptureFixture):
+    __full(working_dir, TODAY.isoformat())
+
+    with caplog.at_level("INFO"):
+        choice: Optional[AutoChoice] = __select_or_none(working_dir, {TODAY.isoformat()})
+
+    assert choice is None
+    assert "auto → nothing to do: the full snapshot 2027-01-15 is released" in caplog.text
 
 
 def test_a_new_month_gets_a_release(working_dir: WorkingDir):

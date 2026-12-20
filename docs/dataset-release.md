@@ -36,8 +36,9 @@ with `1-raw/incremental.json` is a daily one, any other is full) and the release
 
 1. The newest full snapshot has no release tag: `monthly` for that snapshot's date, which resumes a failed release.
    If a newer snapshot follows it, `auto` fails instead, because that upload would not tag the release.
-2. There is no full snapshot, or the newest is from an earlier month: `monthly` for today.
-3. Otherwise: `daily` for today.
+2. The newest full snapshot is today's and released: nothing to do, `auto` runs no step and succeeds.
+3. There is no full snapshot, or the newest is from an earlier month: `monthly` for today.
+4. Otherwise: `daily` for today.
 
 A missed 1st is released by the next run, and a failed run is resumed by running `auto` again. The first log line
 names the choice and why, e.g. `auto → monthly 2027-01-01: no full snapshot for 2027-01`. `-d` stands in for

@@ -15,6 +15,7 @@ partition "addon_catalog._run" {
         ----
         newest full snapshot untagged on HF → monthly for its date
             (a newer snapshot after it: ValueError)
+        newest full snapshot is today's and tagged → nothing to do, no step runs
         no full snapshot this month → monthly for today
         otherwise → daily for today;
         :ScriptArguments.resolve_auto(meta, date);
