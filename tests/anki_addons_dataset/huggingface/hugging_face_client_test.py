@@ -227,6 +227,24 @@ def test_publish_release_adds_a_suffix_when_the_tag_exists():
     assert api.create_tag.call_args.kwargs["tag"] == "v1.3-2026-11-01-3"
 
 
+@pytest.mark.parametrize("tag", ["v2.0-2026-12-01", "v1.3-2026-12-01-2"])
+def test_has_release_finds_the_release_tag_of_the_snapshot(tag: str):
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_refs.return_value = __refs(["main"], ["v2.0-2026-11-01", tag])
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    assert client.has_release(SnapshotDate(date(2026, 12, 1)))
+
+
+@pytest.mark.parametrize("tag", ["backup-2026-12-01-065241", "v2.0-2026-11-01", "v2.0-2026-12-012", "v2.0-2026-12-01x"])
+def test_has_release_ignores_other_tags(tag: str):
+    api: HfApi = Mock(spec=HfApi)
+    api.list_repo_refs.return_value = __refs(["main"], [tag])
+    client: HuggingFaceClient = HuggingFaceClient(api, __config())
+
+    assert not client.has_release(SnapshotDate(date(2026, 12, 1)))
+
+
 def test_move_major_branch_moves_the_branch_without_a_tag():
     api: HfApi = Mock(spec=HfApi)
     api.list_repo_refs.return_value = __refs(["main", "v2"], ["v2.0-2026-11-01"])

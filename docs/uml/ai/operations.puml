@@ -10,6 +10,16 @@ skinparam PartitionBorderColor #5B7DB1
 start
 
 partition "addon_catalog._run" {
+    if (auto?) then (yes)
+        :AutoSelector.select(-d or today)
+        ----
+        newest full snapshot untagged on HF → monthly for its date
+            (a newer snapshot after it: ValueError)
+        no full snapshot this month → monthly for today
+        otherwise → daily for today;
+        :ScriptArguments.resolve_auto(meta, date);
+    else (no)
+    endif
     :ScriptArguments.get_operations()
     ----
     **all** → info init download scan ai parse report bundle upload

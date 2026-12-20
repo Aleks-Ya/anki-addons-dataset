@@ -1,5 +1,6 @@
 from pathlib import Path
 import logging
+import re
 from logging import Logger
 from shutil import rmtree
 from typing import Iterable
@@ -75,6 +76,11 @@ class HuggingFaceClient:
                               tag_message=f"Dataset {dataset_version}, snapshot {snapshot_date.isoformat()}")
         log.info(f"Created release tag: {tag}")
         self.__point_major_branch(refs, head, dataset_version)
+
+    def has_release(self, snapshot_date: SnapshotDate) -> bool:
+        refs: GitRefs = self.__api.list_repo_refs(self.__repo_id, repo_type="dataset")
+        pattern: re.Pattern[str] = re.compile(rf"v\d+\.\d+-{re.escape(snapshot_date.isoformat())}(-\d+)?")
+        return any(pattern.fullmatch(tag.name) for tag in refs.tags)
 
     def move_major_branch(self, dataset_version: DatasetVersion) -> None:
         refs: GitRefs = self.__api.list_repo_refs(self.__repo_id, repo_type="dataset")

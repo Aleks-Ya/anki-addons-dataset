@@ -37,6 +37,8 @@ class ScriptArguments:
         self.namespace: Namespace = parser.parse_intermixed_args()
         if self.is_monthly() and (self.is_daily() or self.namespace.incremental):
             parser.error("'monthly' makes a full snapshot: it cannot be combined with 'daily' or '--incremental'")
+        if self.is_auto() and (len(self.namespace.operations) > 1 or self.namespace.incremental):
+            parser.error("'auto' chooses the steps itself: it cannot be combined with other steps or '--incremental'")
 
     def get_snapshot_date(self) -> Optional[SnapshotDate]:
         snapshot_date: Optional[SnapshotDate] = self.namespace.snapshot_date
@@ -45,6 +47,8 @@ class ScriptArguments:
         return snapshot_date
 
     def get_operations(self) -> list[Operation]:
+        if self.is_auto():
+            raise ValueError("'auto' must be resolved to 'daily' or 'monthly' first")
         operations: list[Operation] = []
         for operation in self.namespace.operations:
             if operation.lower() == "all":
@@ -60,6 +64,13 @@ class ScriptArguments:
 
     def is_monthly(self) -> bool:
         return any(name.lower() == "monthly" for name in self.namespace.operations)
+
+    def is_auto(self) -> bool:
+        return any(name.lower() == "auto" for name in self.namespace.operations)
+
+    def resolve_auto(self, meta: str, snapshot_date: SnapshotDate) -> None:
+        self.namespace.operations = [meta]
+        self.namespace.snapshot_date = snapshot_date
 
     def has_explicit_operation(self, operation: Operation) -> bool:
         return any(name.lower() == operation.value for name in self.namespace.operations)

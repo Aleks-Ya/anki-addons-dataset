@@ -2,7 +2,7 @@ import logging
 import sys
 import time
 from contextlib import nullcontext
-from datetime import datetime
+from datetime import date, datetime
 from logging import Logger
 from pathlib import Path
 from typing import Optional
@@ -16,6 +16,7 @@ from anki_addons_dataset.common.log import Log
 from anki_addons_dataset.common.run_lock import RunLock
 from anki_addons_dataset.common.working_dir import WorkingDir
 from anki_addons_dataset.config.app_config import AppConfig, ConfigLoader
+from anki_addons_dataset.facade.auto_selector import AutoChoice, AutoSelector
 from anki_addons_dataset.facade.facade import Facade
 from anki_addons_dataset.huggingface.hugging_face_client import HuggingFaceClient
 
@@ -51,6 +52,14 @@ def _run() -> None:
     log.info(f"Config file: {config_file}" if config_file.is_file()
              else f"Config file: {config_file} (not found, using defaults)")
 
+    hf_api: HfApi = HfApi()
+    hugging_face_client: HuggingFaceClient = HuggingFaceClient(hf_api, config.huggingface)
+    working_dir: WorkingDir = WorkingDir(config.working_dir, config.sample.snapshots)
+    if arguments.is_auto():
+        today: SnapshotDate = arguments.get_snapshot_date() or SnapshotDate(date.today())
+        choice: AutoChoice = AutoSelector(working_dir, hugging_face_client).select(today)
+        arguments.resolve_auto(choice.meta, choice.snapshot_date)
+
     operations: list[Operation] = _upload_free(arguments.get_operations(), arguments, config)
     log.info(f"Operations: {[operation.value for operation in operations]}")
     snapshot_date: Optional[SnapshotDate] = arguments.get_snapshot_date()
@@ -58,9 +67,6 @@ def _run() -> None:
     page_load_timeout: PageLoadTimeout = arguments.get_page_load_timeout()
     element_wait_timeout: ElementWaitTimeout = arguments.get_element_wait_timeout()
 
-    hf_api: HfApi = HfApi()
-    hugging_face_client: HuggingFaceClient = HuggingFaceClient(hf_api, config.huggingface)
-    working_dir: WorkingDir = WorkingDir(config.working_dir, config.sample.snapshots)
     facade: Facade = Facade(working_dir, hugging_face_client, config, page_load_timeout, element_wait_timeout,
                             arguments.is_incremental())
     timings: list[tuple[str, float]] = []

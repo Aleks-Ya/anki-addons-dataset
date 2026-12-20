@@ -17,6 +17,7 @@ from anki_addons_dataset.argument.script_arguments import Operation
 from anki_addons_dataset.common.data_types import SnapshotDate
 from anki_addons_dataset.common.run_lock import RunLock
 from anki_addons_dataset.config.app_config import AppConfig, SampleConfig
+from anki_addons_dataset.facade.auto_selector import AutoChoice
 
 
 def __arguments(explicit_operation: bool, daily: bool = False) -> Mock:
@@ -209,6 +210,31 @@ def test_run_monthly_of_a_sampled_run_skips_upload(monkeypatch: MonkeyPatch, tmp
     process: Mock = __run(monkeypatch, tmp_path, "monthly", "-d", "2025-01-01", "--sample-addons", "5")
 
     assert Operation.UPLOAD not in [operation for operation, _ in __steps(process)]
+
+
+@freeze_time("2027-01-15 08:00:00")
+@pytest.mark.parametrize("meta, incremental", [("daily", True), ("monthly", False)])
+def test_run_auto_runs_the_chosen_meta_operation(monkeypatch: MonkeyPatch, tmp_path: Path, meta: str,
+                                                 incremental: bool):
+    today: SnapshotDate = SnapshotDate(date(2027, 1, 15))
+    chosen: SnapshotDate = SnapshotDate(date(2027, 1, 1))
+    monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "auto", "-w", str(tmp_path / "working-dir"),
+                                      "-c", str(tmp_path / "missing-config.yaml")])
+    with patch.object(addon_catalog, "AutoSelector") as selector_class, \
+            patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        selector_class.return_value.select.return_value = AutoChoice(meta, chosen, "test")
+        addon_catalog._run()
+
+    selector_class.return_value.select.assert_called_once_with(today)
+    steps: list[tuple[Operation, Optional[SnapshotDate]]] = __steps(facade_class.return_value.process)
+    assert [operation for operation, _ in steps] == [
+        Operation.INFO, Operation.DOWNLOAD, Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT,
+        Operation.BUNDLE, Operation.UPLOAD]
+    assert steps[1] == (Operation.DOWNLOAD, chosen)
+    assert steps[3] == (Operation.AI, chosen if incremental else None)
+    assert facade_class.call_args.args[5] is incremental
 
 
 def test_run_passes_the_date_to_an_explicit_parse(monkeypatch: MonkeyPatch, tmp_path: Path):

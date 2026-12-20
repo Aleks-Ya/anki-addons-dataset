@@ -7,6 +7,8 @@ The HuggingFace dataset gets two kinds of update:
   - [From a PyPI release](#from-a-pypi-release): `uvx` runs the released package, no checkout needed.
   - [From sources](#from-sources): `uv run` runs the working tree.
 
+An [automatic update](#automatic-update) picks the one that is due.
+
 All of them read the same config file (`~/.anki-addons-dataset.yaml`) and working directory. Finish with
 [After the upload](#after-the-upload).
 
@@ -26,6 +28,21 @@ working directory, the daily snapshots included, into `backups/`.
 The upload replaces `latest/` on HuggingFace and points the `v{MAJOR}` branch at the new head without a tag, then
 deletes the older incremental snapshots from the working directory (see
 [Incremental download](pipeline.md#5-incremental-download)).
+
+## Automatic update
+`uv run anki-addons-dataset auto` (or `uvx --refresh anki-addons-dataset auto`) runs `monthly` or `daily`, so a
+scheduler can run the same command every day. It decides from the snapshots in the working directory (a snapshot
+with `1-raw/incremental.json` is a daily one, any other is full) and the release tags on HuggingFace:
+
+1. The newest full snapshot has no release tag: `monthly` for that snapshot's date, which resumes a failed release.
+   If a newer snapshot follows it, `auto` fails instead, because that upload would not tag the release.
+2. There is no full snapshot, or the newest is from an earlier month: `monthly` for today.
+3. Otherwise: `daily` for today.
+
+A missed 1st is released by the next run, and a failed run is resumed by running `auto` again. The first log line
+names the choice and why, e.g. `auto → monthly 2027-01-01: no full snapshot for 2027-01`. `-d` stands in for
+today. `auto` cannot be combined with other steps or `--incremental`. It needs what `daily` and the monthly
+release need, and the steps under [After the upload](#after-the-upload) stay manual.
 
 ## From a PyPI release
 1. Check version: `uvx --refresh anki-addons-dataset info` (`--refresh` once, so a brand-new release is picked up,

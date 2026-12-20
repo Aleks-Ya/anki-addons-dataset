@@ -34,6 +34,8 @@ uv run pytest -v --cov=anki_addons_dataset --cov-report=xml --cov-branch
 # (docs/pipeline.md#5-incremental-download; docs/dataset-release.md#daily-update has the steps).
 # `monthly` = the same steps with a full download, for today's snapshot unless `-d` names one; only download, bundle
 # and upload get the date, so scan, ai, parse and report process every snapshot (docs/dataset-release.md).
+# `auto` runs `monthly` or `daily`, as `AutoSelector` decides from the snapshots and the HF release tags
+# (docs/dataset-release.md#automatic-update); it takes no other step and no `--incremental`.
 # `info` logs the version and configuration, then checks the GitHub token, the AI key (one tiny paid answer),
 # HuggingFace write access and the clamd signature database, all over the network (docs/pipeline.md#steps).
 # A run of any step but `info` holds an exclusive lock on <working_dir>/run.lock (`RunLock`, the holder's pid and
@@ -41,6 +43,7 @@ uv run pytest -v --cov=anki_addons_dataset --cov-report=xml --cov-branch
 uv run anki-addons-dataset all -d 2026-01-01  # full pipeline (info first)
 uv run anki-addons-dataset daily              # the daily update of latest/ (uploads; never run as `all`)
 uv run anki-addons-dataset monthly            # the monthly release: a full snapshot, added to history/ and tagged
+uv run anki-addons-dataset auto               # monthly when a release is due, daily otherwise
 uv run anki-addons-dataset info               # print version + config only
 uv run anki-addons-dataset init
 uv run anki-addons-dataset download -d 2026-01-01
@@ -133,7 +136,7 @@ explicit `upload` and drops UPLOAD from `all`, before the first step runs.
 - `src/anki_addons_dataset/collector/scan/` — the SCAN step: `ClamavScanner` runs `clamdscan` (version, a batch scan, the `info` probe), `ScanCacheIndex` reads and appends `1-raw/6-scan/scan-cache.jsonl` (the highest database version per file name wins), `PackageScanner` decides per snapshot what to copy and what to scan
 - `src/anki_addons_dataset/collector/anki_versions_collector.py` — `AnkiVersionsCollector` downloads the `ankitects/anki` tags and releases (DOWNLOAD) and turns the raw files into `AnkiRelease` rows (REPORT, no token needed); `TagNamesRepoHandler` and `ReleasesRepoHandler` are the GitHub handlers behind it
 - `src/anki_addons_dataset/exporter/` — multi-format export; `ExporterFacade` delegates to parquet/xlsx subpackages
-- `src/anki_addons_dataset/facade/` — top-level orchestration wiring operations together
+- `src/anki_addons_dataset/facade/` — top-level orchestration wiring operations together. `AutoSelector` resolves `auto` before any step runs: `monthly` for the newest full snapshot (not `SnapshotDir.is_incremental()`) while it has no release tag (`HuggingFaceClient.has_release`; an error when a newer snapshot follows it, whose upload would not tag it), else `monthly` for today when that full snapshot is from an earlier month (or there is none), else `daily`
 - `src/anki_addons_dataset/common/working_dir.py` — all filesystem path logic lives here
 - `src/anki_addons_dataset/config/app_config.py` — `AppConfig` (frozen dataclasses) and `ConfigLoader`, which reads the optional `~/.anki-addons-dataset.yaml` over the built-in defaults. Covers `working_dir`, `github.token_file`, the `ai` block (`endpoint`, `api_key_file`, `model`, `readme_max_chars`), `huggingface.repo_id`/`synced_dirs`, the `sample` block (`addons`, `snapshots`) and the `logging` settings (behavior: docs/configuration.md#logging; `logging.level`/`-l` set the console level only, so the logger passes everything and the handlers filter; `AppConfig.resolved_logging()` resolves a relative `logging.file` against the working directory). Precedence (CLI flag > config file > default) and unknown keys: docs/configuration.md. `addon_catalog.main()` loads it and passes `AppConfig` down through `Facade` → `CollectorFacade`
 

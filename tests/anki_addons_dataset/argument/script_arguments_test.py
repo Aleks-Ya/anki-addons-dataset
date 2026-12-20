@@ -212,6 +212,40 @@ def test_monthly_rejects_an_incremental_download(monkeypatch: MonkeyPatch, extra
         ScriptArguments()
 
 
+def test_auto_resolves_to_monthly(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'auto'])
+    arguments: ScriptArguments = ScriptArguments()
+    assert arguments.is_auto()
+    assert arguments.get_snapshot_date() is None
+    with pytest.raises(ValueError, match="must be resolved"):
+        arguments.get_operations()
+
+    arguments.resolve_auto("monthly", SnapshotDate(date(2026, 12, 1)))
+
+    assert arguments.get_operations()[1] == Operation.DOWNLOAD
+    assert arguments.is_monthly()
+    assert not arguments.is_incremental()
+    assert arguments.get_snapshot_date() == SnapshotDate(date(2026, 12, 1))
+
+
+def test_auto_resolves_to_daily(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'auto', '-d', '2027-01-15'])
+    arguments: ScriptArguments = ScriptArguments()
+
+    arguments.resolve_auto("daily", SnapshotDate(date(2027, 1, 15)))
+
+    assert arguments.is_daily()
+    assert arguments.is_incremental()
+    assert not arguments.is_auto()
+
+
+@pytest.mark.parametrize("extra", [['daily'], ['parse'], ['--incremental']])
+def test_auto_must_stand_alone(monkeypatch: MonkeyPatch, extra: list[str]):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'auto', *extra])
+    with pytest.raises(SystemExit):
+        ScriptArguments()
+
+
 def test_a_plain_download_has_no_default_date(monkeypatch: MonkeyPatch):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download'])
     arguments: ScriptArguments = ScriptArguments()
