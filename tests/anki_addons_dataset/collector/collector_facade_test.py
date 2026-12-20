@@ -224,22 +224,6 @@ def test_summarize_snapshots_with_a_date_summarizes_only_that_snapshot(
     assert summarize_snapshot.call_args.args[0] == snapshot_dirs[0]
 
 
-def test_summarize_snapshots_with_a_date_wins_over_the_snapshot_sample(
-        working_dir_path: Path, app_config: AppConfig, page_load_timeout: PageLoadTimeout,
-        element_wait_timeout: ElementWaitTimeout):
-    working_dir: WorkingDir = WorkingDir(working_dir_path, max_snapshots=1)
-    old_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat("2025-01-01"))).create()
-    working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat("2025-02-01"))).create()
-    collector_facade: CollectorFacade = CollectorFacade(
-        working_dir, app_config, page_load_timeout, element_wait_timeout)
-
-    with patch(__SUMMARIZE_SNAPSHOT, return_value=AiCacheStats()) as summarize_snapshot:
-        collector_facade.summarize_snapshots(SnapshotDate(date.fromisoformat("2025-01-01")))
-
-    assert summarize_snapshot.call_count == 1
-    assert summarize_snapshot.call_args.args[0] == old_dir
-
-
 def test_summarize_snapshots_with_an_unknown_date_raises(collector_facade: CollectorFacade):
     unknown_date: SnapshotDate = SnapshotDate(date.fromisoformat("1999-01-01"))
 
@@ -283,21 +267,6 @@ def test_parse_snapshots_with_a_date_parses_only_that_snapshot(
     parse_snapshot.assert_called_once_with(SnapshotDate(date.fromisoformat("2025-01-01")), ANY)
 
 
-def test_parse_snapshots_with_a_date_wins_over_the_snapshot_sample(
-        working_dir_path: Path, app_config: AppConfig, page_load_timeout: PageLoadTimeout,
-        element_wait_timeout: ElementWaitTimeout):
-    working_dir: WorkingDir = WorkingDir(working_dir_path, max_snapshots=1)
-    for snapshot_date in ["2025-01-01", "2025-02-01"]:
-        working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat(snapshot_date))).create()
-    collector_facade: CollectorFacade = CollectorFacade(
-        working_dir, app_config, page_load_timeout, element_wait_timeout)
-
-    with patch(__PARSE_SNAPSHOT) as parse_snapshot:
-        collector_facade.parse_snapshots(SnapshotDate(date.fromisoformat("2025-01-01")))
-
-    parse_snapshot.assert_called_once_with(SnapshotDate(date.fromisoformat("2025-01-01")), ANY)
-
-
 def test_parse_snapshots_with_an_unknown_date_raises(collector_facade: CollectorFacade):
     unknown_date: SnapshotDate = SnapshotDate(date.fromisoformat("1999-01-01"))
 
@@ -305,42 +274,10 @@ def test_parse_snapshots_with_an_unknown_date_raises(collector_facade: Collector
         collector_facade.parse_snapshots(unknown_date)
 
 
-def test_report_snapshots_honours_the_snapshot_sample(
-        working_dir_path: Path, app_config: AppConfig, page_load_timeout: PageLoadTimeout,
-        element_wait_timeout: ElementWaitTimeout, addon_infos: AddonInfos, script_version: ScriptVersion,
-        report_date: ReportDate):
-    working_dir: WorkingDir = WorkingDir(working_dir_path, max_snapshots=1)
-    old_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat("2025-01-01"))).create()
-    new_dir: SnapshotDir = working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat("2025-02-01"))).create()
-    for snapshot_dir in [old_dir, new_dir]:
-        JsonHelper.write_addon_infos_dump(addon_infos, script_version, snapshot_dir.get_addon_infos_dump())
-
-    CollectorFacade(working_dir, app_config, page_load_timeout, element_wait_timeout).report_snapshots(
-        None, report_date)
-
-    assert (new_dir.get_final_dir() / "parquet" / "data.parquet").exists()
-    assert not (old_dir.get_final_dir() / "parquet" / "data.parquet").exists()
-
-
 def test_report_snapshots_with_a_date_reports_only_that_snapshot(
         working_dir: WorkingDir, collector_facade: CollectorFacade, report_date: ReportDate):
     for snapshot_date in ["2025-01-01", "2025-02-01"]:
         working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat(snapshot_date))).create()
-
-    with patch(__REPORT_SNAPSHOT) as report_snapshot:
-        collector_facade.report_snapshots(SnapshotDate(date.fromisoformat("2025-01-01")), report_date)
-
-    report_snapshot.assert_called_once_with(SnapshotDate(date.fromisoformat("2025-01-01")), report_date)
-
-
-def test_report_snapshots_with_a_date_wins_over_the_snapshot_sample(
-        working_dir_path: Path, app_config: AppConfig, page_load_timeout: PageLoadTimeout,
-        element_wait_timeout: ElementWaitTimeout, report_date: ReportDate):
-    working_dir: WorkingDir = WorkingDir(working_dir_path, max_snapshots=1)
-    for snapshot_date in ["2025-01-01", "2025-02-01"]:
-        working_dir.get_snapshot_dir(SnapshotDate(date.fromisoformat(snapshot_date))).create()
-    collector_facade: CollectorFacade = CollectorFacade(
-        working_dir, app_config, page_load_timeout, element_wait_timeout)
 
     with patch(__REPORT_SNAPSHOT) as report_snapshot:
         collector_facade.report_snapshots(SnapshotDate(date.fromisoformat("2025-01-01")), report_date)

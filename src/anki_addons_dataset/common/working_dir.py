@@ -117,12 +117,11 @@ class SnapshotDir:
 
 
 class WorkingDir:
-    def __init__(self, working_dir_path: Path, max_snapshots: Optional[int] = None):
+    def __init__(self, working_dir_path: Path):
         self.__working_dir_path: Path = working_dir_path
         self.__history_dir: Path = self.__working_dir_path / "history"
         self.__bundle_dir: Path = self.__working_dir_path / "bundle"
         self.__backups_dir: Path = self.__working_dir_path / "backups"
-        self.__max_snapshots: Optional[int] = max_snapshots
 
     def get_path(self) -> Path:
         return self.__working_dir_path
@@ -155,14 +154,6 @@ class WorkingDir:
                     log.info(f"Skipping {sub_dir}")
         snapshot_dirs.sort()
         return snapshot_dirs
-
-    def list_sampled_snapshot_dirs(self) -> list[SnapshotDir]:
-        snapshot_dirs: list[SnapshotDir] = self.list_snapshot_dirs()
-        if self.__max_snapshots is None:
-            return snapshot_dirs
-        sampled: list[SnapshotDir] = snapshot_dirs[-self.__max_snapshots:]
-        log.info(f"Snapshot sample: processing {len(sampled)} of {len(snapshot_dirs)} snapshots")
-        return sampled
 
     def get_latest_snapshot_dir(self) -> Optional[SnapshotDir]:
         snapshot_dirs: list[SnapshotDir] = self.list_snapshot_dirs()

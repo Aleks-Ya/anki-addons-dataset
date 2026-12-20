@@ -63,7 +63,6 @@ logging:
   keep: 5
 sample:
   addons: 20
-  snapshots: 2
 """)
     config: AppConfig = ConfigLoader.load(config_file)
     assert config == AppConfig(
@@ -73,7 +72,7 @@ sample:
                     readme_max_chars=1234, fork_verify_model="some-pro-model"),
         huggingface=HuggingFaceConfig(repo_id="Someone/scratch", synced_dirs=["history"]),
         logging=LoggingConfig(level=logging.DEBUG, format="%(message)s", file=Path("/var/log/anki.log"), keep=5),
-        sample=SampleConfig(addons=20, snapshots=2))
+        sample=SampleConfig(addons=20))
 
 
 def test_partial_file_leaves_the_rest_at_defaults(tmp_path: Path, monkeypatch: MonkeyPatch):
@@ -199,20 +198,21 @@ def test_absent_working_dir_override_keeps_the_config(tmp_path: Path, monkeypatc
 def test_sample_is_absent_by_default(tmp_path: Path, monkeypatch: MonkeyPatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     config: AppConfig = ConfigLoader.load(__write(tmp_path, "sample:\n"))
-    assert config.sample == SampleConfig(addons=None, snapshots=None)
+    assert config.sample == SampleConfig(addons=None)
     assert not config.sample.is_active()
 
 
-def test_sample_accepts_one_axis_alone(tmp_path: Path, monkeypatch: MonkeyPatch):
+def test_sample_addons_activates_the_sample(tmp_path: Path, monkeypatch: MonkeyPatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     config: AppConfig = ConfigLoader.load(__write(tmp_path, "sample:\n  addons: 5\n"))
-    assert config.sample == SampleConfig(addons=5, snapshots=None)
+    assert config.sample == SampleConfig(addons=5)
     assert config.sample.is_active()
 
 
-def test_unknown_sample_key_is_rejected(tmp_path: Path):
-    config_file: Path = __write(tmp_path, "sample:\n  addon: 5\n")
-    with pytest.raises(ValueError, match="Unknown key 'sample.addon'"):
+@pytest.mark.parametrize("key", ["addon", "snapshots"])
+def test_unknown_sample_key_is_rejected(tmp_path: Path, key: str):
+    config_file: Path = __write(tmp_path, f"sample:\n  {key}: 5\n")
+    with pytest.raises(ValueError, match=f"Unknown key 'sample.{key}'"):
         ConfigLoader.load(config_file)
 
 
@@ -223,17 +223,16 @@ def test_invalid_sample_size_is_rejected(tmp_path: Path, value: str):
         ConfigLoader.load(config_file)
 
 
-def test_with_sample_overrides_each_value_separately():
-    config: AppConfig = replace(AppConfig.defaults(), sample=SampleConfig(addons=5, snapshots=2))
-    assert config.with_sample(None, None) is config  # nothing passed: the file's values stand
-    assert config.with_sample(7, None).sample == SampleConfig(addons=7, snapshots=2)
-    assert config.with_sample(None, 3).sample == SampleConfig(addons=5, snapshots=3)
+def test_with_sample_overrides_the_file_value():
+    config: AppConfig = replace(AppConfig.defaults(), sample=SampleConfig(addons=5))
+    assert config.with_sample(None) is config  # nothing passed: the file's value stands
+    assert config.with_sample(7).sample == SampleConfig(addons=7)
 
 
 def test_with_sample_on_an_unsampled_config():
     defaults: AppConfig = AppConfig.defaults()
-    assert defaults.with_sample(None, None) is defaults
-    assert defaults.with_sample(20, None).sample == SampleConfig(addons=20, snapshots=None)
+    assert defaults.with_sample(None) is defaults
+    assert defaults.with_sample(20).sample == SampleConfig(addons=20)
 
 
 def test_default_log_file_lands_in_the_working_dir():

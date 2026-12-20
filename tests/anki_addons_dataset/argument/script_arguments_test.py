@@ -137,19 +137,16 @@ def test_invalid_timeout(monkeypatch: MonkeyPatch, timeout: str):
         ScriptArguments()
 
 
-def test_sample_flags_default_to_none(monkeypatch: MonkeyPatch):
+def test_sample_addons_defaults_to_none(monkeypatch: MonkeyPatch):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'parse'])
     arguments: ScriptArguments = ScriptArguments()
     assert arguments.get_sample_addons() is None
-    assert arguments.get_sample_snapshots() is None
 
 
-def test_sample_flags(monkeypatch: MonkeyPatch):
-    monkeypatch.setattr('sys.argv',
-                        ['addon_catalog.py', 'parse', '--sample-addons', '20', '--sample-snapshots', '2'])
+def test_sample_addons(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'parse', '--sample-addons', '20'])
     arguments: ScriptArguments = ScriptArguments()
     assert arguments.get_sample_addons() == 20
-    assert arguments.get_sample_snapshots() == 2
 
 
 def test_incremental_is_off_by_default(monkeypatch: MonkeyPatch):

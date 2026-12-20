@@ -35,15 +35,23 @@ scheduler can run the same command every day. It decides from the snapshots in t
 with `1-raw/incremental.json` is a daily one, any other is full) and the release tags on HuggingFace:
 
 1. The newest full snapshot has no release tag: `monthly` for that snapshot's date, which resumes a failed release.
-   If a newer snapshot follows it, `auto` fails instead, because that upload would not tag the release.
+   If a newer snapshot follows it, `auto` fails instead, because that upload would not tag the release. The
+   snapshot keeps its date even when the resume falls in a later month: the pages it already holds are reused, and
+   the ones an unfinished download still lacks are fetched on the day of the resume.
 2. The newest full snapshot is today's and released: nothing to do, `auto` runs no step and succeeds.
 3. There is no full snapshot, or the newest is from an earlier month: `monthly` for today.
 4. Otherwise: `daily` for today.
 
-A missed 1st is released by the next run, and a failed run is resumed by running `auto` again. The first log line
-names the choice and why, e.g. `auto → monthly 2027-01-01: no full snapshot for 2027-01`. `-d` stands in for
-today. `auto` cannot be combined with other steps or `--incremental`. It needs what `daily` and the monthly
-release need, and the steps under [After the upload](#after-the-upload) stay manual.
+A missed 1st is released by the next run, and a failed run is resumed by running `auto` again. The log names the
+choice and why right after the config file, e.g. `auto → monthly 2027-01-01: no full snapshot for 2027-01`. `-d`
+stands in for today. `auto` cannot be combined with other steps or `--incremental`. It needs what `daily` and the
+monthly release need, and the steps under [After the upload](#after-the-upload) stay manual.
+
+Schedule it once a day. A second run on a day whose daily update already succeeded runs `daily` again: it downloads
+only what is missing, but rebuilds `latest/`, makes a new HuggingFace commit and moves the `v{MAJOR}` branch. A
+finished snapshot does not show whether its upload succeeded, so `auto` cannot skip it. A `daily` run by hand on a
+day a release is due leaves an incremental snapshot for that date, which the full download of the `monthly` that
+`auto` picks then refuses: delete `history/YYYY-MM-DD/` of that day and run `auto` again.
 
 ## From a PyPI release
 1. Check version: `uvx --refresh anki-addons-dataset info` (`--refresh` once, so a brand-new release is picked up,

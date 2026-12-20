@@ -15,10 +15,10 @@ cp config.yaml.example ~/.anki-addons-dataset.yaml
 silent no-op, so typos surface immediately.
 
 Values resolve as **CLI flag > config file > default**: `-l WARNING` overrides `logging.level`,
-`-w/--working-dir` overrides `working_dir`, and `--sample-addons`/`--sample-snapshots` override the
-`sample` section, but the file still applies when a flag is absent. The `info` step prints the
-resolved values. The file deliberately lives outside the working directory, because the working
-directory is itself one of its keys.
+`-w/--working-dir` overrides `working_dir`, and `--sample-addons` overrides `sample.addons`, but the
+file still applies when a flag is absent. The `info` step prints the resolved values. The file
+deliberately lives outside the working directory, because the working directory is itself one of its
+keys.
 
 Pointing `working_dir` at a scratch directory and `huggingface.repo_id` at a personal scratch
 dataset is the safe way to try the pipeline without touching the published one. A single run can be

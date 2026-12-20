@@ -32,7 +32,6 @@ class ScriptArguments:
         parser.add_argument('--page-load-timeout', type=self.__valid_timeout, default=120)
         parser.add_argument('--element-wait-timeout', type=self.__valid_timeout, default=120)
         parser.add_argument('--sample-addons', type=self.__valid_sample_size, default=None)
-        parser.add_argument('--sample-snapshots', type=self.__valid_sample_size, default=None)
         parser.add_argument('--incremental', action='store_true')
         self.namespace: Namespace = parser.parse_intermixed_args()
         if self.is_monthly() and (self.is_daily() or self.namespace.incremental):
@@ -88,9 +87,6 @@ class ScriptArguments:
 
     def get_sample_addons(self) -> Optional[int]:
         return self.namespace.sample_addons
-
-    def get_sample_snapshots(self) -> Optional[int]:
-        return self.namespace.sample_snapshots
 
     def is_incremental(self) -> bool:
         return self.namespace.incremental or self.is_daily()

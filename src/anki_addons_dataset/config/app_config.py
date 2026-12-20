@@ -45,10 +45,9 @@ class HuggingFaceConfig:
 @dataclass(frozen=True)
 class SampleConfig:
     addons: Optional[int] = None
-    snapshots: Optional[int] = None
 
     def is_active(self) -> bool:
-        return self.addons is not None or self.snapshots is not None
+        return self.addons is not None
 
 
 @dataclass(frozen=True)
@@ -77,11 +76,9 @@ class AppConfig:
         return LoggingConfig(level=self.logging.level, format=self.logging.format,
                              file=self.working_dir / self.logging.file, keep=self.logging.keep)
 
-    def with_sample(self, addons: Optional[int], snapshots: Optional[int]) -> 'AppConfig':
-        sample: SampleConfig = SampleConfig(
-            addons=self.sample.addons if addons is None else addons,
-            snapshots=self.sample.snapshots if snapshots is None else snapshots)
-        return self if sample == self.sample else replace(self, sample=sample)
+    def with_sample(self, addons: Optional[int]) -> 'AppConfig':
+        return self if addons is None or addons == self.sample.addons \
+            else replace(self, sample=SampleConfig(addons=addons))
 
     @staticmethod
     def defaults() -> 'AppConfig':
@@ -179,11 +176,9 @@ class ConfigLoader:
     @staticmethod
     def __sample(raw: dict[str, Any], config_file: Path, defaults: SampleConfig) -> SampleConfig:
         section: dict[str, Any] = ConfigLoader.__section(raw, "sample", config_file)
-        ConfigLoader.__reject_unknown(section, ["addons", "snapshots"], "sample", config_file)
+        ConfigLoader.__reject_unknown(section, ["addons"], "sample", config_file)
         return SampleConfig(
-            addons=ConfigLoader.__optional_positive_int(section, "addons", "sample", config_file, defaults.addons),
-            snapshots=ConfigLoader.__optional_positive_int(section, "snapshots", "sample", config_file,
-                                                           defaults.snapshots))
+            addons=ConfigLoader.__optional_positive_int(section, "addons", "sample", config_file, defaults.addons))
 
     @staticmethod
     def __level(section: dict[str, Any], config_file: Path, default: int) -> int:

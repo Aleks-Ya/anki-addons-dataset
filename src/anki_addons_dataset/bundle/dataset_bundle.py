@@ -38,7 +38,7 @@ class DatasetBundle:
         fingerprint_dir: Path = bundle_dir / ".fingerprints"
         fingerprint_dir.mkdir(exist_ok=True)
         bundled_names: set[str] = set()
-        for snapshot_dir in self.__working_dir.list_sampled_snapshot_dirs():
+        for snapshot_dir in self.__working_dir.list_snapshot_dirs():
             snapshot_date: SnapshotDate = snapshot_dir.snapshot_dir_to_snapshot_date()
             if snapshot_dir.is_incremental():
                 log.info(f"Skipping incremental snapshot {snapshot_date}: published only as latest/")
@@ -104,7 +104,7 @@ class DatasetBundle:
 
     def __link_packages(self, bundle_dir: Path) -> None:
         bundle_packages_dir: Path = bundle_dir / "packages"
-        for snapshot_dir in self.__working_dir.list_sampled_snapshot_dirs():
+        for snapshot_dir in self.__working_dir.list_snapshot_dirs():
             package_dir: Path = snapshot_dir.get_package_dir()
             for file in package_dir.glob("*/*.ankiaddon"):
                 FileLinks.link_or_copy(file, bundle_packages_dir / file.relative_to(package_dir))

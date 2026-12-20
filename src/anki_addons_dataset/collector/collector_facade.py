@@ -152,7 +152,7 @@ class CollectorFacade:
 
     def __selected_snapshot_dirs(self, snapshot_date: Optional[SnapshotDate]) -> list[SnapshotDir]:
         if not snapshot_date:
-            return self.__working_dir.list_sampled_snapshot_dirs()
+            return self.__working_dir.list_snapshot_dirs()
         snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date)
         if not snapshot_dir.get_path().is_dir():
             raise FileNotFoundError(f"No snapshot for {snapshot_date} in {self.__working_dir.get_history_dir()}. "

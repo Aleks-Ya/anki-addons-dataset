@@ -4,7 +4,7 @@
 The pipeline has eight steps run in order: `init download scan ai parse report bundle upload`.
 There is also an `info` step that logs the app version and runtime configuration (Python/platform, working dir, log
 file, HuggingFace dataset, GitHub token file, AI endpoint, models and key file, snapshot/report dates, browser
-timeouts, sample limits) without side effects. It fails fast on bad credentials: a GitHub token that is absent, empty or
+timeouts, addon sample) without side effects. It fails fast on bad credentials: a GitHub token that is absent, empty or
 rejected by the API, an AI API key file that is absent, empty or rejected by the provider, or missing
 HuggingFace write access. All three checks need network access: the AI one asks the configured endpoint
 for the shortest possible answer, so it costs a handful of tokens per `info` run, and it reports the
@@ -36,8 +36,8 @@ anki-addons-dataset report -d 2026-01-01
 anki-addons-dataset parse report -d 2026-01-01   # re-parse and re-report one snapshot
 ```
 
-The date must name a snapshot that was already downloaded, otherwise the step fails. It also wins over
-`--sample-snapshots`. `bundle` ignores `-d` and always bundles the whole history.
+The date must name a snapshot that was already downloaded, otherwise the step fails. `bundle` ignores `-d`
+and always bundles the whole history.
 
 Inside `all`, `-d` is the date `download` scrapes. The `scan`, `ai`, `parse` and `report` steps of `all` still
 process every snapshot. They take the date only when they are named explicitly, as in
@@ -85,13 +85,8 @@ PYTHONPATH=src python -m anki_addons_dataset.addon_catalog parse report
 
 ## 4. Sample run: a slice of the dataset
 Testing a change end-to-end against the real working directory means thousands of addon pages per
-snapshot and the whole history re-parsed. Two limits cut that down to a slice of it, and combine
-freely; point `-w` at a scratch directory so the real one is never touched:
-
-| Option | Meaning |
-| --- | --- |
-| `--sample-addons` | download and parse only the first N addons, ordered by addon id |
-| `--sample-snapshots` | let `scan`/`ai`/`parse`/`report` (without `-d`) and `bundle` process only the newest N snapshots |
+snapshot and the whole history re-parsed. `--sample-addons N` downloads and parses only the first N
+addons, ordered by addon id; point `-w` at a scratch directory so the real one is never touched:
 
 ```bash
 WD=/tmp/anki-addons-sample
@@ -105,7 +100,8 @@ It records the addon limit in `1-raw/sample.json`, which is why the second comma
 offline `parse` of a sampled snapshot would otherwise ask for an addon page that was never
 downloaded. Add `ai` only when the AI path is what is being tested — it bills per addon.
 
-`--sample-snapshots` is the axis that matters once the scratch directory holds several dates.
+Every step sees every snapshot in the scratch directory. Once it holds several dates, `-d` limits
+`scan`, `ai`, `parse` and `report` to one of them, or keep only the dates you need there.
 
 A sampled run never uploads: `upload` on its own is rejected, and `all` runs through `bundle` and
 skips it, so a partial dataset cannot reach HuggingFace.
