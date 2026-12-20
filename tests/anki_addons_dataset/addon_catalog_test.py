@@ -289,6 +289,21 @@ def test_run_fails_while_another_run_holds_the_lock(monkeypatch: MonkeyPatch, tm
     facade_class.return_value.process.assert_not_called()
 
 
+def test_run_auto_takes_the_lock_before_it_chooses(monkeypatch: MonkeyPatch, tmp_path: Path):
+    with RunLock(tmp_path / "working-dir" / "run.lock"), \
+            patch.object(addon_catalog, "AutoSelector") as selector_class, \
+            patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "auto", "-w", str(tmp_path / "working-dir"),
+                                          "-c", str(tmp_path / "missing-config.yaml")])
+        with pytest.raises(RuntimeError, match="Another anki-addons-dataset run"):
+            addon_catalog._run()
+
+    selector_class.return_value.select.assert_not_called()
+    facade_class.return_value.process.assert_not_called()
+
+
 def test_run_of_info_alone_ignores_the_lock(monkeypatch: MonkeyPatch, tmp_path: Path):
     with RunLock(tmp_path / "working-dir" / "run.lock"):
         process: Mock = __run(monkeypatch, tmp_path, "info")

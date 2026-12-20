@@ -10,6 +10,16 @@ skinparam PartitionBorderColor #5B7DB1
 start
 
 partition "addon_catalog._run" {
+    if (only info, and not auto?) then (no)
+        if (run.lock held by another run?) then (yes)
+            :RuntimeError: another run holds run.lock; <<#FFD6D6>>
+            stop
+        else (no)
+            :RunLock: exclusive lock on <working_dir>/run.lock
+            (pid and start time inside);
+        endif
+    else (yes)
+    endif
     if (auto?) then (yes)
         :AutoSelector.select(-d or today)
         ----
@@ -42,16 +52,6 @@ partition "addon_catalog._run" {
         they walk every snapshot. download, bundle
         and upload always get -d.
     end note
-    if (only info?) then (no)
-        if (run.lock held by another run?) then (yes)
-            :RuntimeError: another run holds run.lock; <<#FFD6D6>>
-            stop
-        else (no)
-            :RunLock: exclusive lock on <working_dir>/run.lock
-            (pid and start time inside);
-        endif
-    else (yes)
-    endif
 }
 
 if (info?) then (yes)

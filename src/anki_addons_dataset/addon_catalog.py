@@ -55,11 +55,20 @@ def _run() -> None:
     hf_api: HfApi = HfApi()
     hugging_face_client: HuggingFaceClient = HuggingFaceClient(hf_api, config.huggingface)
     working_dir: WorkingDir = WorkingDir(config.working_dir, config.sample.snapshots)
+    needs_lock: bool = arguments.is_auto() or any(op != Operation.INFO for op in arguments.get_operations())
+    with RunLock(working_dir.get_lock_file()) if needs_lock else nullcontext():
+        timings: list[tuple[str, float]] = _process(arguments, config, working_dir, hugging_face_client)
+    if timings:
+        _log_timings(timings)
+
+
+def _process(arguments: ScriptArguments, config: AppConfig, working_dir: WorkingDir,
+             hugging_face_client: HuggingFaceClient) -> list[tuple[str, float]]:
     if arguments.is_auto():
         today: SnapshotDate = arguments.get_snapshot_date() or SnapshotDate(date.today())
         choice: Optional[AutoChoice] = AutoSelector(working_dir, hugging_face_client).select(today)
         if choice is None:
-            return
+            return []
         arguments.resolve_auto(choice.meta, choice.snapshot_date)
 
     operations: list[Operation] = _upload_free(arguments.get_operations(), arguments, config)
@@ -72,17 +81,19 @@ def _run() -> None:
     facade: Facade = Facade(working_dir, hugging_face_client, config, page_load_timeout, element_wait_timeout,
                             arguments.is_incremental())
     timings: list[tuple[str, float]] = []
-    with RunLock(working_dir.get_lock_file()) if any(op != Operation.INFO for op in operations) else nullcontext():
-        for operation in operations:
-            log.info(f"Step '{operation.value}' started")
-            start: float = time.perf_counter()
-            step_snapshot_date: Optional[SnapshotDate] = _step_snapshot_date(arguments, operation, snapshot_date) \
-                if operation in (Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT) else snapshot_date
-            facade.process(operation, step_snapshot_date, report_date)
-            elapsed: float = time.perf_counter() - start
-            timings.append((operation.value, elapsed))
-            log.info(f"Step '{operation.value}' completed in {format_duration(elapsed)}")
+    for operation in operations:
+        log.info(f"Step '{operation.value}' started")
+        start: float = time.perf_counter()
+        step_snapshot_date: Optional[SnapshotDate] = _step_snapshot_date(arguments, operation, snapshot_date) \
+            if operation in (Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT) else snapshot_date
+        facade.process(operation, step_snapshot_date, report_date)
+        elapsed: float = time.perf_counter() - start
+        timings.append((operation.value, elapsed))
+        log.info(f"Step '{operation.value}' completed in {format_duration(elapsed)}")
+    return timings
 
+
+def _log_timings(timings: list[tuple[str, float]]) -> None:
     total: float = sum(elapsed for _, elapsed in timings)
     log.info("===== Execution time =====")
     for name, elapsed in timings:

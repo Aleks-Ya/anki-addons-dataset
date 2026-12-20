@@ -40,6 +40,7 @@ uv run pytest -v --cov=anki_addons_dataset --cov-report=xml --cov-branch
 # HuggingFace write access and the clamd signature database, all over the network (docs/pipeline.md#steps).
 # A run of any step but `info` holds an exclusive lock on <working_dir>/run.lock (`RunLock`, the holder's pid and
 # start time inside); a second run on the same working dir fails at once instead of mixing their writes.
+# `auto` takes it before it chooses, so it never judges a working dir another run is changing.
 uv run anki-addons-dataset all -d 2026-01-01  # full pipeline (info first)
 uv run anki-addons-dataset daily              # the daily update of latest/ (uploads; never run as `all`)
 uv run anki-addons-dataset monthly            # the monthly release: a full snapshot, added to history/ and tagged
