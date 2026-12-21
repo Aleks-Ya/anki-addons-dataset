@@ -10,7 +10,8 @@ import pyarrow.parquet
 
 from anki_addons_dataset.common.data_types import AddonInfos, DatasetSnapshotMetadata, RawMetadata, \
     AiTagDefinition, AiTag, AiTagGroup, AnkiRelease, AnkiVersion, AnkiPointVersion, ReviewRow, ReviewVote, AddonId, \
-    LanguageName, PackageRow, AddonReview, AddonPackage, PackageScan, SpdxLicense, PackageLicenseSource
+    LanguageName, PackageRow, AddonReview, AddonPackage, PackageScan, SpdxLicense, PackageLicenseSource, AuthorRow, \
+    AuthorId, UpdateDate
 from anki_addons_dataset.common.working_dir import SnapshotDir
 from anki_addons_dataset.exporter.parquet.parquet_exporter import ParquetExporter
 
@@ -299,3 +300,25 @@ def test_export_packages_empty_keeps_types(snapshot_dir: SnapshotDir):
     assert schema.field("updated").type == pyarrow.date32()
     assert schema.field("files").type == pyarrow.list_(pyarrow.string())
     assert pyarrow.parquet.read_table(final_dir / "parquet" / "packages.parquet").num_rows == 0
+
+
+def test_export_authors(snapshot_dir: SnapshotDir):
+    authors: list[AuthorRow] = [AuthorRow(AuthorId(10), 2, [AddonId(10), AddonId(20)], 1, 5, 7, 3,
+                                          UpdateDate(date(2024, 1, 2)), UpdateDate(date(2026, 2, 3)))]
+    final_dir: Path = snapshot_dir.get_final_dir()
+    ParquetExporter(final_dir).export_authors(authors)
+
+    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "parquet" / "authors.parquet").to_pylist()
+    assert act_rows == [{'author_id': 10, 'addon_count': 2, 'addon_ids': [10, 20], 'forked_addon_count': 1,
+                         'shared_item_count': 5, 'likes': 7, 'dislikes': 3, 'first_update': date(2024, 1, 2),
+                         'last_update': date(2026, 2, 3)}]
+
+
+def test_export_authors_empty(snapshot_dir: SnapshotDir):
+    final_dir: Path = snapshot_dir.get_final_dir()
+    ParquetExporter(final_dir).export_authors([])
+
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "authors.parquet")
+    assert schema.names == ['author_id', 'addon_count', 'addon_ids', 'forked_addon_count', 'shared_item_count',
+                            'likes', 'dislikes', 'first_update', 'last_update']
+    assert pyarrow.parquet.read_table(final_dir / "parquet" / "authors.parquet").num_rows == 0

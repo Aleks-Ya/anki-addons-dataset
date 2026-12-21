@@ -17,7 +17,8 @@ the description with preserved line breaks (CSS `white-space: pre-wrap`).
 ## Author
 AnkiWeb publishes no authors, so `author` groups the addons linked through the addon pages' "The author has
 shared N other item(s)" lists. `author.id` is the smallest addon ID in the group: an anonymous label that can
-change between snapshots. `anki_web.other_items_count` is that N, shared decks included.
+change between snapshots. `anki_web.other_items_count` is that N, shared decks included. The
+[`authors` table](tables.md#authors) has one row per author.
 
 ## GitHub repo and forum topic
 `github` and `forum` describe the addon's own repo and topic, or are `null` when none was found.

@@ -31,6 +31,7 @@ from anki_addons_dataset.collector.ankiweb.ankiweb_service import AnkiWebService
 from anki_addons_dataset.collector.ankiweb.author_page_downloader import AuthorPageDownloader
 from anki_addons_dataset.collector.ankiweb.page_downloader import PageDownloader
 from anki_addons_dataset.collector.author_resolver import AuthorResolver
+from anki_addons_dataset.collector.author_row_builder import AuthorRowBuilder
 from anki_addons_dataset.collector.dataset_metadata import DatasetMetadata
 from anki_addons_dataset.collector.duplicate_resolver import DuplicateResolver
 from anki_addons_dataset.collector.fork_resolver import ForkResolver
@@ -224,7 +225,7 @@ class CollectorFacade:
             log.warning("No Anki tags in the snapshot, the anki_versions table is skipped")
         exporter_facade.export_all(addon_infos, AiTagVocabulary.definitions(), anki_versions,
                                    self.__review_rows(addon_infos), self.__package_rows(addon_infos),
-                                   dataset_snapshot_metadata, raw_metadata)
+                                   AuthorRowBuilder.rows(addon_infos), dataset_snapshot_metadata, raw_metadata)
         log.info(f"===== Reported snapshot for {snapshot_date} =====\n")
 
     def __ai_provider(self, snapshot_dir: SnapshotDir, offline: bool, shared_index: Optional[AiCacheIndex] = None,

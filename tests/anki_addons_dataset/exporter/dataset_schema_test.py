@@ -41,6 +41,7 @@ def __published_tables(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: Dat
     exporter.export_anki_versions([], dataset_snapshot_metadata, raw_metadata)
     exporter.export_reviews([])
     exporter.export_packages([])
+    exporter.export_authors([])
     parquet_dir: Path = final_dir / "parquet"
     return {
         "data": __parquet_columns(parquet_dir / "data.parquet"),
@@ -48,6 +49,7 @@ def __published_tables(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: Dat
         "anki_versions": __parquet_columns(parquet_dir / "anki_versions.parquet"),
         "reviews": __parquet_columns(parquet_dir / "reviews.parquet"),
         "packages": __parquet_columns(parquet_dir / "packages.parquet"),
+        "authors": __parquet_columns(parquet_dir / "authors.parquet"),
     }
 
 

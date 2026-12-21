@@ -19,6 +19,8 @@ configs:
     data_files: latest/parquet/reviews.parquet
   - config_name: packages
     data_files: latest/parquet/packages.parquet
+  - config_name: authors
+    data_files: latest/parquet/authors.parquet
 ---
 
 # Anki Addons Dataset
@@ -67,8 +69,9 @@ See [versioning](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/
 | [`anki_versions`](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/tables.md#anki_versions) | Stable Anki releases from 2.1.0 on, newest first   |
 | [`reviews`](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/tables.md#reviews)         | User reviews from the AnkiWeb addon pages              |
 | [`packages`](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/tables.md#packages)       | `.ankiaddon` packages served by AnkiWeb, one per branch |
+| [`authors`](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/tables.md#authors)         | Addon authors, one row per author                      |
 
-Every table is a Parquet file and, except `reviews` and `packages`, an Excel file, in `latest/` and each
+Every table is a Parquet file and, except `reviews`, `packages` and `authors`, an Excel file, in `latest/` and each
 `history/YYYY-MM-DD/` ([files](https://github.com/Aleks-Ya/anki-addons-dataset/blob/main/docs/dataset/files.md)).
 
 ## Good to know

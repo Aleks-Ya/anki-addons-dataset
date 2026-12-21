@@ -9,7 +9,7 @@ import pyarrow.parquet
 from pandas import DataFrame
 
 from anki_addons_dataset.common.data_types import AddonInfos, DatasetSnapshotMetadata, RawMetadata, \
-    AiTagDefinition, AnkiRelease, PackageRow, PackageScan, ReviewRow
+    AiTagDefinition, AnkiRelease, AuthorRow, PackageRow, PackageScan, ReviewRow
 from anki_addons_dataset.exporter.exporter import Exporter
 from anki_addons_dataset.exporter.json_addon_info import JsonAddonInfo, Details
 from anki_addons_dataset.exporter.parquet.arrow_schema import ArrowSchema
@@ -71,6 +71,18 @@ class ParquetExporter(Exporter):
             ("license", pyarrow.string()), ("license_source", pyarrow.string()), ("license_file", pyarrow.string())])
         DataFrame([self.__package_record(package) for package in packages], columns=schema.names) \
             .to_parquet(output_file, compression="zstd", schema=schema)
+        log.info(f"Write Parquet to file: {output_file}")
+
+    def export_authors(self, authors: list[AuthorRow]) -> None:
+        output_file: Path = self._final_dir / "authors.parquet"
+        schema: pyarrow.Schema = pyarrow.schema([
+            ("author_id", pyarrow.int64()), ("addon_count", pyarrow.int64()),
+            ("addon_ids", pyarrow.list_(pyarrow.int64())), ("forked_addon_count", pyarrow.int64()),
+            ("shared_item_count", pyarrow.int64()), ("likes", pyarrow.int64()), ("dislikes", pyarrow.int64()),
+            ("first_update", pyarrow.date32()), ("last_update", pyarrow.date32())])
+        table: pyarrow.Table = pyarrow.Table.from_pylist([dataclasses.asdict(author) for author in authors],
+                                                         schema=schema)
+        pyarrow.parquet.write_table(table, output_file, compression="zstd")
         log.info(f"Write Parquet to file: {output_file}")
 
     @staticmethod

@@ -2,6 +2,10 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.3
+A new table, `authors`: one row per addon author, with the author's addon count, addon IDs, fork count, shared item
+count, likes, dislikes and update date range. Empty in snapshots without author data.
+
 ## 2.2
 A new `license.source` value, `ankiweb_terms`: `AGPL-3.0` for an addon that names no license, which the AnkiWeb terms
 assume. It replaces the `null` `license` of about half the addons.

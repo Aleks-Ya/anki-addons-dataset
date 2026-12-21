@@ -7,7 +7,7 @@ SnapshotDate = NewType("SnapshotDate", date)
 ReportDate = NewType("ReportDate", datetime)
 ScriptVersion = NewType("ScriptVersion", str)
 DatasetVersion = NewType("DatasetVersion", str)
-DATASET_VERSION: DatasetVersion = DatasetVersion("2.2")
+DATASET_VERSION: DatasetVersion = DatasetVersion("2.3")
 AddonId = NewType("AddonId", int)
 AddonTitle = NewType("AddonTitle", str)
 AddonRating = NewType("AddonRating", int)
@@ -395,6 +395,19 @@ class PackageRow:
 class AuthorInfo:
     author_id: AuthorId
     addon_ids: list[AddonId]
+
+
+@dataclass(frozen=True)
+class AuthorRow:
+    author_id: AuthorId
+    addon_count: int
+    addon_ids: list[AddonId]
+    forked_addon_count: int
+    shared_item_count: int
+    likes: int
+    dislikes: int
+    first_update: UpdateDate
+    last_update: UpdateDate
 
 
 @dataclass(frozen=True)

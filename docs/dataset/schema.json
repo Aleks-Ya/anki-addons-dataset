@@ -1,5 +1,5 @@
 {
-  "dataset_version": "2.2",
+  "dataset_version": "2.3",
   "tables": {
     "data": {
       "id": "int64",
@@ -170,6 +170,17 @@
       "license": "string",
       "license_source": "string",
       "license_file": "string"
+    },
+    "authors": {
+      "author_id": "int64",
+      "addon_count": "int64",
+      "addon_ids[]": "int64",
+      "forked_addon_count": "int64",
+      "shared_item_count": "int64",
+      "likes": "int64",
+      "dislikes": "int64",
+      "first_update": "date32[day]",
+      "last_update": "date32[day]"
     }
   }
 }

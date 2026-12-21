@@ -48,3 +48,16 @@ The `.ankiaddon` packages served by AnkiWeb, one row per addon branch; `file_nam
   uploaded package are separate.
 
 How packages are downloaded and analyzed: [addon-packages.md](../addon-packages.md).
+
+## authors
+The addon authors, one row per author group of the main table's `author` column (see
+[author](addons.md#author)), most addons first. Parquet only.
+- `author_id` is the main table's `author.id`: an anonymous label that can change between snapshots.
+- `addon_count` and `addon_ids` are the author's addons in the catalog; `forked_addon_count` how many of them are
+  forks of another addon (`forked_from` is set).
+- `shared_item_count` is everything the author shared on AnkiWeb, shared decks included: the largest
+  `anki_web.other_items_count` of the group plus one, at least `addon_count`.
+- `likes` and `dislikes` are the sums of the addons' counts; `first_update` and `last_update` the oldest and newest
+  `anki_web.update_date`.
+- Addons with an unknown author are left out, so a snapshot downloaded before author pages were collected has an
+  empty table.
