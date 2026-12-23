@@ -107,7 +107,8 @@ def test_addon_infos_to_json(addon_infos: AddonInfos):
                                    'topic_slug': 'note-size-addon-support',
                                    'topic_id': 46001,
                                    'last_posted_at': '2023-09-10 12:00:00+00:00',
-                                   'posts_count': 42, 'topic_source': 'contact_author'},
+                                   'posts_count': 42, 'topic_source': 'contact_author',
+                                   'created_by': 'author'},
                          'ai': {'summary': 'Shows the size of the collection and of individual notes.',
                                 'model': 'test-model',
                                 'tags': ['statistics']},
@@ -313,7 +314,8 @@ def test_addon_infos_to_json_empty_posts_count(addon_info: AddonInfo):
                                    'topic_slug': 'note-size-addon-support',
                                    'topic_id': 46001,
                                    'last_posted_at': '2023-09-10 12:00:00+00:00',
-                                   'posts_count': None, 'topic_source': 'contact_author'},
+                                   'posts_count': None, 'topic_source': 'contact_author',
+                                   'created_by': 'author'},
                          'ai': {'summary': 'Shows the size of the collection and of individual notes.',
                                 'model': 'test-model',
                                 'tags': ['statistics']},
@@ -334,7 +336,8 @@ def test_addon_infos_to_json_empty_last_posted_at(addon_info: AddonInfo):
                                     'topic_slug': 'note-size-addon-support',
                                     'topic_id': 46001,
                                     'last_posted_at': None,
-                                    'posts_count': 42, 'topic_source': 'contact_author'}
+                                    'posts_count': 42, 'topic_source': 'contact_author',
+                                    'created_by': 'author'}
 
 
 def test_addon_infos_to_json_with_enrichment_fields(addon_info: AddonInfo):

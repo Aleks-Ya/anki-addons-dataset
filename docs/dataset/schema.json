@@ -1,5 +1,5 @@
 {
-  "dataset_version": "2.3",
+  "dataset_version": "2.4",
   "tables": {
     "data": {
       "id": "int64",
@@ -106,6 +106,7 @@
       "forum.last_posted_at": "string",
       "forum.posts_count": "int64",
       "forum.topic_source": "string",
+      "forum.created_by": "string",
       "ai.summary": "string",
       "ai.model": "string",
       "ai.tags[]": "string",

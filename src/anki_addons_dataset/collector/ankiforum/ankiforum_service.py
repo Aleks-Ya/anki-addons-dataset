@@ -42,6 +42,12 @@ class AnkiForumService:
         posts_count_str: str = topic_dict['posts_count']
         return PostsCount(int(posts_count_str))
 
+    def get_created_by(self, topic_slug: Optional[TopicSlug], topic_id: Optional[TopicId]) -> Optional[str]:
+        topic_dict: Optional[dict] = self.__read_topic_json(topic_slug, topic_id)
+        if not topic_dict:
+            return None
+        return topic_dict.get('details', {}).get('created_by', {}).get('username')
+
     def get_topic_content(self, topic_slug: Optional[TopicSlug], topic_id: Optional[TopicId]
                           ) -> Optional[AnkiForumTopicContent]:
         topic_dict: Optional[dict] = self.__read_topic_json(topic_slug, topic_id)

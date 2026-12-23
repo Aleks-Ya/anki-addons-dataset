@@ -246,7 +246,8 @@ def addon_info(addon_header: AddonHeader, github_repo: GithubRepo, topic_slug: T
             topic_id=topic_id,
             last_posted_at=last_posted_at,
             posts_count=posts_count,
-            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR
+            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR,
+            created_by="author"
         ),
         ai=AiInfo(
             summary=AiSummary("Shows the size of the collection and of individual notes."),

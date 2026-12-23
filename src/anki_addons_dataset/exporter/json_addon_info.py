@@ -126,6 +126,7 @@ class Forum:
     last_posted_at: Optional[str]
     posts_count: Optional[int]
     topic_source: Optional[str]
+    created_by: Optional[str]
 
 
 @dataclass
@@ -428,7 +429,8 @@ class JsonAddonInfo:
         last_posted_at: Optional[str] = str(addon.forum.last_posted_at) if addon.forum.last_posted_at else None
         posts_count: Optional[int] = addon.forum.posts_count
         topic_source: Optional[str] = str(addon.forum.topic_source)
-        return Forum(anki_forum_url, slug, topic_id, last_posted_at, posts_count, topic_source)
+        return Forum(anki_forum_url, slug, topic_id, last_posted_at, posts_count, topic_source,
+                     addon.forum.created_by)
 
     @staticmethod
     def __ai(addon: AddonInfo) -> Optional[Ai]:

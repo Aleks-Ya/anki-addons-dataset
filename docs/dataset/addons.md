@@ -35,6 +35,9 @@ change between snapshots. `anki_web.other_items_count` is that N, shared decks i
 - `package_link` (topic): a forum Add-ons topic the page does not link, but a file of the addon's newest package does,
   confirmed by a large language model
 
+`forum.created_by` is the Anki Forum username of the user who opened the topic: often the addon's
+author, but not always, for example when a user opened the topic to report a problem.
+
 ## Shared repos
 Several addons can have the same `github` repo: a repo holding many addons, the same addon listed twice, or a fork
 that links its original. `github.shared_with` lists the other addons of the snapshot with the same repo (empty when

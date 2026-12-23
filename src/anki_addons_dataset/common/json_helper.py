@@ -303,6 +303,7 @@ class JsonHelper:
             last_posted_at=LastPostedAt(datetime.fromisoformat(last_posted_at)) if last_posted_at is not None else None,
             posts_count=PostsCount(posts_count) if posts_count is not None else None,
             topic_source=AnkiForumTopicSource(data["topic_source"]),
+            created_by=data.get("created_by"),
         )
 
     @staticmethod

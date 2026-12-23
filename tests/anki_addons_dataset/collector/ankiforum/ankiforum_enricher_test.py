@@ -30,6 +30,7 @@ def test_enrich(anki_forum_enricher: AnkiForumEnricher, anki_forum_service: Anki
     addon_info = copy.replace(addon_info, page=copy.replace(addon_info.page, links=topic_links), forum=None)
     anki_forum_service.get_last_posted_at = Mock(return_value=last_posted_at)
     anki_forum_service.get_posts_count = Mock(return_value=posts_count)
+    anki_forum_service.get_created_by = Mock(return_value="author")
     anki_forum_enricher.start()
     anki_forum_enricher.download_in_background(addon_info)
     anki_forum_enricher.wait_download_finish()
@@ -86,7 +87,8 @@ def test_enrich(anki_forum_enricher: AnkiForumEnricher, anki_forum_service: Anki
             topic_id=TopicId(46001),
             last_posted_at=LastPostedAt(datetime(2023, 9, 10, 12, 0, 0, 0, tzinfo=timezone.utc)),
             posts_count=PostsCount(42),
-            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR
+            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR,
+            created_by="author"
         ),
         ai=AiInfo(
             summary=AiSummary("Shows the size of the collection and of individual notes."),
@@ -114,6 +116,7 @@ def __verified_forum(snapshot_dir: SnapshotDir, anki_forum_service: AnkiForumSer
                      topic_content: Optional[AnkiForumTopicContent] = topic) -> tuple[Optional[AnkiForumInfo], Mock]:
     anki_forum_service.get_last_posted_at = Mock(return_value=None)
     anki_forum_service.get_posts_count = Mock(return_value=PostsCount(42))
+    anki_forum_service.get_created_by = Mock(return_value="author")
     anki_forum_service.get_topic_content = Mock(return_value=topic_content)
     verifier: Mock = Mock(spec=AiForumVerifier)
     verifier.verify = Mock(return_value=answer)
@@ -143,6 +146,7 @@ def test_most_linked_topic_kept(snapshot_dir: SnapshotDir, anki_forum_service: A
                                        AnkiForumTopicSource.MOST_LINKED, answer)
     assert forum.topic_source == exp_source
     assert forum.posts_count == PostsCount(42)
+    assert forum.created_by == "author"
     verifier.verify.assert_called_once()
 
 

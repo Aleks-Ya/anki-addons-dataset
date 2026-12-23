@@ -28,6 +28,7 @@ def anki_forum_service(last_posted_at: LastPostedAt) -> Mock:
     service.get_topic_content.return_value = content
     service.get_last_posted_at.return_value = last_posted_at
     service.get_posts_count.return_value = PostsCount(2)
+    service.get_created_by.return_value = "author"
     service.is_topic_cached.return_value = False
     return service
 
@@ -48,7 +49,7 @@ def test_yes_attaches_the_topic(anki_forum_service: Mock, addon_info: AddonInfo,
     result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
     assert result[0].forum == AnkiForumInfo(
         URL("https://forums.ankiweb.net/t/image-search-official/1"), TopicSlug("image-search-official"), TopicId(1),
-        last_posted_at, PostsCount(2), AnkiForumTopicSource.TITLE_MATCH)
+        last_posted_at, PostsCount(2), AnkiForumTopicSource.TITLE_MATCH, "author")
     verifier.verify_title_match.assert_called_once()
 
 
@@ -80,7 +81,7 @@ def test_uncached_topic_is_not_verified(anki_forum_service: Mock, addon_info: Ad
 
 def test_addon_with_a_topic_is_kept(anki_forum_service: Mock, addon_info: AddonInfo):
     forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
-                                         None, None, AnkiForumTopicSource.AI)
+                                         None, None, AnkiForumTopicSource.AI, None)
     verifier: Mock = __verifier()
     result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(
         __addon_infos(addon_info, forum))
@@ -114,14 +115,14 @@ def test_download_fetches_candidates_and_attaches_nothing(anki_forum_service: Mo
 
 def test_download_fetches_candidates_of_a_most_linked_addon(anki_forum_service: Mock, addon_info: AddonInfo):
     forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
-                                         None, None, AnkiForumTopicSource.MOST_LINKED)
+                                         None, None, AnkiForumTopicSource.MOST_LINKED, None)
     AnkiForumTopicDiscoverer(anki_forum_service, None).discover(__addon_infos(addon_info, forum))
     assert anki_forum_service.get_topic_content.call_count == 2
 
 
 def test_download_skips_candidates_of_a_decided_addon(anki_forum_service: Mock, addon_info: AddonInfo):
     forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
-                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR)
+                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR, None)
     AnkiForumTopicDiscoverer(anki_forum_service, None).discover(__addon_infos(addon_info, forum))
     anki_forum_service.get_topic_content.assert_not_called()
 
@@ -134,7 +135,7 @@ def test_download_survives_a_deleted_topic(anki_forum_service: Mock, addon_info:
 
 def test_download_fetches_every_category_topic(anki_forum_service: Mock, addon_info: AddonInfo):
     forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
-                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR)
+                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR, None)
     AnkiForumTopicDiscoverer(anki_forum_service, None, True).discover(__addon_infos(addon_info, forum))
     fetched: set[int] = {call.args[1] for call in anki_forum_service.get_topic_content.call_args_list}
     assert fetched == {1, 2}
@@ -171,7 +172,7 @@ def test_link_by_the_author_attaches_without_ai(anki_forum_service: Mock, addon_
     result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(__addon_infos(addon_info))
     assert result[0].forum == AnkiForumInfo(
         URL("https://forums.ankiweb.net/t/image-search-official/1"), TopicSlug("image-search-official"), TopicId(1),
-        last_posted_at, PostsCount(2), AnkiForumTopicSource.TOPIC_LINK)
+        last_posted_at, PostsCount(2), AnkiForumTopicSource.TOPIC_LINK, "author")
     verifier.verify_topic_link.assert_not_called()
     verifier.verify_title_match.assert_not_called()
 
@@ -274,7 +275,7 @@ def test_package_linked_topic_is_not_a_title_candidate(anki_forum_service: Mock,
 
 def test_package_link_is_not_read_for_an_addon_with_a_topic(anki_forum_service: Mock, addon_info: AddonInfo):
     forum: AnkiForumInfo = AnkiForumInfo(URL("https://forums.ankiweb.net/t/other/9"), TopicSlug("other"), TopicId(9),
-                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR)
+                                         None, None, AnkiForumTopicSource.CONTACT_AUTHOR, None)
     package_forum_links: Mock = __package_links(PackageTopicLink(TopicId(1), 1, []))
     __discover_with_packages(anki_forum_service, __verifier(), package_forum_links, __addon_infos(addon_info, forum))
     package_forum_links.topic_links.assert_not_called()

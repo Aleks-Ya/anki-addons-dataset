@@ -7,7 +7,7 @@ SnapshotDate = NewType("SnapshotDate", date)
 ReportDate = NewType("ReportDate", datetime)
 ScriptVersion = NewType("ScriptVersion", str)
 DatasetVersion = NewType("DatasetVersion", str)
-DATASET_VERSION: DatasetVersion = DatasetVersion("2.3")
+DATASET_VERSION: DatasetVersion = DatasetVersion("2.4")
 AddonId = NewType("AddonId", int)
 AddonTitle = NewType("AddonTitle", str)
 AddonRating = NewType("AddonRating", int)
@@ -293,6 +293,7 @@ class AnkiForumInfo:
     last_posted_at: Optional[LastPostedAt]
     posts_count: Optional[PostsCount]
     topic_source: AnkiForumTopicSource
+    created_by: Optional[str]
 
 
 @dataclass(frozen=True)

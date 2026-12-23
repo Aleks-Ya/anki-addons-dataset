@@ -213,6 +213,20 @@ def test_addon_infos_dump_reads_legacy_dump_without_new_github_fields(addon_info
     assert read_addon_infos[0].duplicate_of is None
 
 
+def test_addon_infos_dump_reads_legacy_dump_without_forum_created_by(addon_infos: AddonInfos,
+                                                                    script_version: ScriptVersion,
+                                                                    working_dir_path: Path):
+    dump_file: Path = working_dir_path / "addon-infos.json"
+    JsonHelper.write_addon_infos_dump(addon_infos, script_version, dump_file)
+    envelope: dict = json.loads(dump_file.read_text())
+    envelope["addon_infos"][0]["forum"].pop("created_by")
+    dump_file.write_text(json.dumps(envelope))
+
+    _, read_addon_infos = JsonHelper.read_addon_infos_dump(dump_file)
+
+    assert read_addon_infos[0].forum is not None
+    assert read_addon_infos[0].forum.created_by is None
+
 def test_addon_infos_dump_round_trip_preserves_description_html(addon_infos: AddonInfos,
                                                                 script_version: ScriptVersion,
                                                                 working_dir_path: Path):

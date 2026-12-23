@@ -177,4 +177,5 @@ class AnkiForumTopicDiscoverer:
         return AnkiForumInfo(AnkiForumTopic.build_topic_url(topic.slug, topic.id), topic.slug, topic.id,
                              self.__anki_forum_service.get_last_posted_at(topic.slug, topic.id),
                              self.__anki_forum_service.get_posts_count(topic.slug, topic.id),
-                             topic_source)
+                             topic_source,
+                             self.__anki_forum_service.get_created_by(topic.slug, topic.id))

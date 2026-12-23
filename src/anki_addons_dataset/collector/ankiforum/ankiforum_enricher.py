@@ -64,7 +64,9 @@ class AnkiForumEnricher(Enricher):
                 topic_source = AnkiForumTopicSource.AI
         last_posted_at: Optional[LastPostedAt] = self.__anki_forum_service.get_last_posted_at(topic_slug, topic_id)
         posts_count: Optional[PostsCount] = self.__anki_forum_service.get_posts_count(topic_slug, topic_id)
-        return AnkiForumInfo(anki_forum_url, topic_slug, topic_id, last_posted_at, posts_count, topic_source)
+        created_by: Optional[str] = self.__anki_forum_service.get_created_by(topic_slug, topic_id)
+        return AnkiForumInfo(anki_forum_url, topic_slug, topic_id, last_posted_at, posts_count, topic_source,
+                             created_by)
 
     def __verify(self, addon_info: AddonInfo, anki_forum_url: URL, topic_slug: TopicSlug,
                  topic_id: TopicId) -> Optional[AiForumAnswer]:

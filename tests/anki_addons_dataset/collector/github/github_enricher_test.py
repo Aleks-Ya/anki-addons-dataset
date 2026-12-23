@@ -50,7 +50,8 @@ def test_enrich(github_enricher: GithubEnricher, github_service: GithubService, 
             topic_id=topic_id,
             last_posted_at=last_posted_at,
             posts_count=posts_count,
-            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR
+            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR,
+            created_by="author"
         )
     )
 
@@ -139,7 +140,8 @@ def test_enrich(github_enricher: GithubEnricher, github_service: GithubService, 
             topic_id=topic_id,
             last_posted_at=last_posted_at,
             posts_count=posts_count,
-            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR
+            topic_source=AnkiForumTopicSource.CONTACT_AUTHOR,
+            created_by="author"
         )
     )
 

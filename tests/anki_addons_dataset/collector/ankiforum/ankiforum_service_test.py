@@ -68,6 +68,28 @@ def test_get_posts_count_offline(snapshot_dir: SnapshotDir, discourse_client: Di
     assert anki_forum_service.get_posts_count(topic_slug, topic_id) is None
 
 
+def test_get_created_by(anki_forum_service: AnkiForumService, discourse_client: DiscourseClient,
+                        topic_slug: TopicSlug, topic_id: TopicId, mocker: MockerFixture):
+    method_object: MagicMock = mocker.patch.object(discourse_client, 'topic', return_value={
+        'details': {'created_by': {'username': 'author'}}
+    })
+    assert anki_forum_service.get_created_by(topic_slug, topic_id) == 'author'  # from DiscourseClient
+    assert anki_forum_service.get_created_by(topic_slug, topic_id) == 'author'  # from SnapshotDir
+    method_object.assert_called_once_with(topic_slug, topic_id, override_request_kwargs={"allow_redirects": True})
+
+
+@pytest.mark.parametrize("topic", [None, {'posts_count': 42}, {'details': {}}])
+def test_get_created_by_none(anki_forum_service: AnkiForumService, discourse_client: DiscourseClient,
+                             topic_slug: TopicSlug, topic_id: TopicId, mocker: MockerFixture, topic: dict):
+    mocker.patch.object(discourse_client, 'topic', return_value=topic)
+    assert anki_forum_service.get_created_by(topic_slug, topic_id) is None
+
+
+def test_get_created_by_offline(snapshot_dir: SnapshotDir, discourse_client: DiscourseClient,
+                                topic_slug: TopicSlug, topic_id: TopicId):
+    anki_forum_service: AnkiForumService = AnkiForumService(discourse_client, snapshot_dir, True)
+    assert anki_forum_service.get_created_by(topic_slug, topic_id) is None
+
 def test_get_topic_content(anki_forum_service: AnkiForumService, discourse_client: DiscourseClient,
                            topic_slug: TopicSlug, topic_id: TopicId, mocker: MockerFixture):
     mocker.patch.object(discourse_client, 'topic', return_value={

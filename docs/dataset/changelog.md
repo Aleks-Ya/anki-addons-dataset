@@ -2,6 +2,10 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.4
+A new `data` column, `forum.created_by`: the Anki Forum username of the user who opened the addon's topic,
+`null` when the addon has no topic.
+
 ## 2.3
 A new table, `authors`: one row per addon author, with the author's addon count, addon IDs, fork count, shared item
 count, likes, dislikes and update date range. Empty in snapshots without author data.

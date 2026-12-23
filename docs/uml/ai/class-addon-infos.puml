@@ -134,6 +134,7 @@ class AnkiForumInfo <<frozen dataclass>> {
   last_posted_at : Optional[LastPostedAt]
   posts_count : Optional[PostsCount]
   topic_source : AnkiForumTopicSource
+  created_by : str?
 }
 
 class AiInfo <<frozen dataclass>> {

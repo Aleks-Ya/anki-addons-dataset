@@ -32,7 +32,7 @@ def __linked(topic_id: int, creator: str, addon_ids: list[AddonId], title: str =
 def __forum(topic_id: int) -> AnkiForumInfo:
     return AnkiForumInfo(URL(f"https://forums.ankiweb.net/t/topic-{topic_id}/{topic_id}"),
                          TopicSlug(f"topic-{topic_id}"), TopicId(topic_id), None, None,
-                         AnkiForumTopicSource.CONTACT_AUTHOR)
+                         AnkiForumTopicSource.CONTACT_AUTHOR, None)
 
 
 def __directs(candidates: dict[AddonId, list[AnkiForumLinkCandidate]]) -> dict[AddonId, list[tuple[int, bool]]]:
