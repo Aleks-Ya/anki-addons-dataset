@@ -30,7 +30,7 @@ class UrlParser:
         if repo_match:
             user_name: GithubUserName = GithubUserName(repo_match.group('user').lower())
             user: GithubUser = GithubUser(user_name)
-            repo_name: GithubRepoName = GithubRepoName(repo_match.group('repo').lower())
+            repo_name: GithubRepoName = GithubRepoName(repo_match.group('repo').lower().removesuffix('.git'))
             repo: GithubRepo = GithubRepo(user_name, repo_name)
             return GithubLink(url, user, repo)
         user_pattern: str = r'https://github\.com[:/](?P<user>[^/]+)'

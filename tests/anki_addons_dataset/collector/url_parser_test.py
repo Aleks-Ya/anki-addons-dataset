@@ -22,6 +22,7 @@ def test_find_github_links():
         URL("https://github.com/Arthur-Milchior/anki-copy-note?tab=readme-ov-file#copy-notes"),
         URL("https://github.com/kanjieater/anki-plugin-heisigs-rtk#readme"),
         URL("https://github.com/Arthur-Milchior/note-organizer)*"),
+        URL("https://github.com/slinkcube/anki-dualsense.git"),
         URL("https://github.com/Glutanimate"),
         URL("https://github.com/Arthur-Milchior/")
     ]
@@ -42,6 +43,9 @@ def test_find_github_links():
         GithubLink(URL("https://github.com/Arthur-Milchior/note-organizer)*"),
                    GithubUser(GithubUserName("arthur-milchior")),
                    GithubRepo(GithubUserName("arthur-milchior"), GithubRepoName("note-organizer"))),
+        GithubLink(URL("https://github.com/slinkcube/anki-dualsense.git"),
+                   GithubUser(GithubUserName("slinkcube")),
+                   GithubRepo(GithubUserName("slinkcube"), GithubRepoName("anki-dualsense"))),
         GithubLink(URL("https://github.com/Glutanimate"), GithubUser(GithubUserName("glutanimate")), None),
         GithubLink(URL("https://github.com/Arthur-Milchior/"), GithubUser(GithubUserName("arthur-milchior")), None)
     ]
