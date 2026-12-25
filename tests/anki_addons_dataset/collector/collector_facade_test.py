@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
-from unittest.mock import ANY, Mock, patch
+from unittest.mock import ANY, Mock, call, patch
 
 import pandas
 import pandas.testing as pdt
@@ -364,7 +364,7 @@ def test_summarize_snapshots_fills_the_ai_cache_and_keeps_the_report(
     assert snapshot_dir.get_ai_cache_file().read_text().strip()
     assert report_file.read_text() == "existing report"
     assert "AI cache hits: 0, misses: " in caplog.text
-    ai_provider_factory.create.assert_called_once_with(ANY, False, None)
+    assert ai_provider_factory.create.call_args_list == [call(ANY, False, None), call(ANY, False, None)]
 
 
 def test_parse_snapshots_reads_back_the_answers_the_ai_step_cached(

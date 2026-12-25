@@ -164,11 +164,13 @@ class CollectorFacade:
         snapshot_date: SnapshotDate = snapshot_dir.snapshot_dir_to_snapshot_date()
         log.info(f"===== Summarize snapshot for {snapshot_date} =====")
         ai_provider: CachedAiProvider = self.__ai_provider(snapshot_dir, False, shared_index)
+        summary_provider: CachedAiProvider = self.__ai_provider(snapshot_dir, False, shared_index, cache_blank=False)
         fork_verifier: Optional[CachedAiProvider] = self.__fork_verifier(snapshot_dir, False, shared_index)
         # No create(): this step only fills 1-raw, and wiping 3-final would discard an existing report.
         addon_infos: AddonInfos = self.__collect(snapshot_dir, True, ai_provider=ai_provider)
-        self.__ai_enrich(addon_infos, ai_provider, fork_verifier)  # The filled cache is the result; PARSE reads it back
-        stats: AiCacheStats = self.__cache_stats(ai_provider, fork_verifier)
+        # The filled cache is the result; PARSE reads it back
+        self.__ai_enrich(addon_infos, ai_provider, summary_provider, fork_verifier)
+        stats: AiCacheStats = self.__cache_stats(ai_provider, summary_provider, fork_verifier)
         log.info(f"AI cache hits: {stats.hit_count}, misses: {stats.miss_count}")
         log.info(f"===== Summarized snapshot for {snapshot_date} =====\n")
         return stats
@@ -184,15 +186,16 @@ class CollectorFacade:
         snapshot_dir: SnapshotDir = self.__working_dir.get_snapshot_dir(snapshot_date).create()
         script_version: ScriptVersion = self.__script_version()
         ai_provider: CachedAiProvider = self.__ai_provider(snapshot_dir, True)
+        summary_provider: CachedAiProvider = self.__ai_provider(snapshot_dir, True, cache_blank=False)
         fork_verifier: Optional[CachedAiProvider] = self.__fork_verifier(snapshot_dir, True)
         addon_infos: AddonInfos = self.__collect(snapshot_dir, True, ai_provider=ai_provider)
-        addon_infos = self.__ai_enrich(addon_infos, ai_provider, fork_verifier)
+        addon_infos = self.__ai_enrich(addon_infos, ai_provider, summary_provider, fork_verifier)
         addon_infos = ForkResolver(Overrider(snapshot_dir)).resolve(addon_infos)
         addon_infos = PackageEnricher(snapshot_dir, package_analyzer).enrich(addon_infos)
         addon_infos = LicenseResolver.resolve(addon_infos)
         addon_infos = DuplicateResolver(Overrider(snapshot_dir)).resolve(addon_infos)
         addon_infos = GithubManifestSelector.select(addon_infos)
-        cache_miss_count: int = self.__cache_stats(ai_provider, fork_verifier).miss_count
+        cache_miss_count: int = self.__cache_stats(ai_provider, summary_provider, fork_verifier).miss_count
         if cache_miss_count:
             log.warning(f"{cache_miss_count} AI answers (repo choices, forum topic checks, summaries, tags or "
                         f"fork labels) are missing from the cache. Run the 'ai' operation to fill the cache.")
@@ -229,9 +232,9 @@ class CollectorFacade:
         log.info(f"===== Reported snapshot for {snapshot_date} =====\n")
 
     def __ai_provider(self, snapshot_dir: SnapshotDir, offline: bool, shared_index: Optional[AiCacheIndex] = None,
-                      model_name: Optional[str] = None) -> CachedAiProvider:
+                      model_name: Optional[str] = None, cache_blank: bool = True) -> CachedAiProvider:
         return CachedAiProvider(AiProviderFactory.create(self.__config.ai, offline, model_name),
-                                snapshot_dir.get_ai_cache_file(), shared_index, offline)
+                                snapshot_dir.get_ai_cache_file(), shared_index, offline, cache_blank)
 
     def __fork_verifier(self, snapshot_dir: SnapshotDir, offline: bool,
                         shared_index: Optional[AiCacheIndex] = None) -> Optional[CachedAiProvider]:
@@ -239,13 +242,14 @@ class CollectorFacade:
         return self.__ai_provider(snapshot_dir, offline, shared_index, model_name) if model_name else None
 
     @staticmethod
-    def __cache_stats(ai_provider: CachedAiProvider, fork_verifier: Optional[CachedAiProvider]) -> AiCacheStats:
-        stats: AiCacheStats = ai_provider.get_cache_stats()
+    def __cache_stats(ai_provider: CachedAiProvider, summary_provider: CachedAiProvider,
+                      fork_verifier: Optional[CachedAiProvider]) -> AiCacheStats:
+        stats: AiCacheStats = ai_provider.get_cache_stats() + summary_provider.get_cache_stats()
         return stats + fork_verifier.get_cache_stats() if fork_verifier else stats
 
-    def __ai_enrich(self, addon_infos: AddonInfos, ai_provider: CachedAiProvider,
+    def __ai_enrich(self, addon_infos: AddonInfos, ai_provider: CachedAiProvider, summary_provider: CachedAiProvider,
                     fork_verifier: Optional[CachedAiProvider]) -> AddonInfos:
-        ai_summarizer: AiSummarizer = AiSummarizer(ai_provider, self.__config.ai.readme_max_chars)
+        ai_summarizer: AiSummarizer = AiSummarizer(summary_provider, self.__config.ai.readme_max_chars)
         ai_tagger: AiTagger = AiTagger(ai_provider, self.__config.ai.readme_max_chars)
         ai_fork_classifier: AiForkClassifier = AiForkClassifier(
             ai_provider, {addon_info.header.id: addon_info.header.title for addon_info in addon_infos},

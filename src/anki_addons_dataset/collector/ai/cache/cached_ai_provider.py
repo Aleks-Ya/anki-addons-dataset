@@ -18,11 +18,12 @@ class CachedAiProvider(AiProvider):
     __write_lock: threading.Lock = threading.Lock()
 
     def __init__(self, ai_provider: AiProvider, cache_file: Path,
-                 shared_index: Optional[AiCacheIndex] = None, offline: bool = False):
+                 shared_index: Optional[AiCacheIndex] = None, offline: bool = False, cache_blank: bool = True):
         super().__init__(ai_provider.get_model())
         self.__ai_provider: AiProvider = ai_provider
         self.__cache_file: Path = cache_file
         self.__offline: bool = offline
+        self.__cache_blank: bool = cache_blank
         self.__stats_lock: threading.Lock = threading.Lock()
         self.__shared_index: AiCacheIndex = shared_index if shared_index is not None else AiCacheIndex()
         self.__current: AiCacheIndex = AiCacheIndex.load([cache_file])
@@ -32,12 +33,12 @@ class CachedAiProvider(AiProvider):
     def response(self, prompt: AiPrompt, instructions: Optional[AiInstructions] = None) -> Optional[AiResponseText]:
         key: str = self.__key(prompt, instructions)
         cached: Optional[AiResponseText] = self.__current.get(key)
-        if cached is not None:
+        if self.__is_usable(cached):
             log.debug(f"Cache hit for key: {key}")
             self.__count_hit()
             return cached
         shared: Optional[AiResponseText] = self.__shared_index.get(key)
-        if shared is not None:
+        if shared is not None and self.__is_usable(shared):
             log.debug(f"Cache hit in another snapshot for key: {key}")
             self.__count_hit()
             # Copied into this snapshot so its 1-raw stays self-contained (see RepoHandler.status_304).
@@ -49,9 +50,16 @@ class CachedAiProvider(AiProvider):
             return None
         log.debug(f"Cache miss for key: {key}")
         response: Optional[AiResponseText] = self.__ai_provider.response(prompt, instructions)
-        if response is not None:
+        if response is None:
+            return None
+        if self.__is_usable(response):
             self.__append(key, response)
+        else:
+            log.warning(f"Blank AI answer is not cached for key: {key}")
         return response
+
+    def __is_usable(self, response: Optional[AiResponseText]) -> bool:
+        return response is not None and (self.__cache_blank or bool(response.strip()))
 
     def verify_access(self) -> Optional[str]:
         if self.__offline:

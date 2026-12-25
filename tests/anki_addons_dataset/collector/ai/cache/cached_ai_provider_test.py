@@ -248,3 +248,78 @@ def test_offline_verify_access_makes_no_request(tmp_path: Path) -> None:
 
     assert provider.verify_access() is None
     assert stub.verify_count == 0
+
+
+class BlankAiProvider(StubAiProvider):
+    def response(self, prompt: AiPrompt, instructions: Optional[AiInstructions] = None) -> Optional[AiResponseText]:
+        super().response(prompt, instructions)
+        return AiResponseText(" \n")
+
+
+def test_blank_answer_is_not_cached_when_blank_is_excluded(tmp_path: Path) -> None:
+    cache_file: Path = tmp_path / "ai-cache.jsonl"
+    stub: BlankAiProvider = BlankAiProvider()
+    provider: CachedAiProvider = CachedAiProvider(stub, cache_file, cache_blank=False)
+
+    assert provider.response(AiPrompt("Question")) == " \n"
+    assert provider.response(AiPrompt("Question")) == " \n"
+
+    assert stub.call_count == 2
+    assert provider.get_cache_stats().miss_count == 2
+    assert not cache_file.exists()
+
+
+def test_blank_answer_is_cached_by_default(tmp_path: Path) -> None:
+    cache_file: Path = tmp_path / "ai-cache.jsonl"
+    stub: BlankAiProvider = BlankAiProvider()
+    provider: CachedAiProvider = CachedAiProvider(stub, cache_file)
+
+    assert provider.response(AiPrompt("Question")) == " \n"
+    assert provider.response(AiPrompt("Question")) == " \n"
+
+    assert stub.call_count == 1
+    assert [line["response"] for line in read_lines(cache_file)] == [" \n"]
+
+
+def test_cached_blank_answer_is_asked_again_when_blank_is_excluded(tmp_path: Path) -> None:
+    cache_file: Path = tmp_path / "ai-cache.jsonl"
+    prompt: AiPrompt = AiPrompt("Question")
+    CachedAiProvider(BlankAiProvider(), cache_file).response(prompt)
+
+    stub: StubAiProvider = StubAiProvider()
+    provider: CachedAiProvider = CachedAiProvider(stub, cache_file, cache_blank=False)
+    assert provider.response(prompt) == "answer-1 to Question"
+    assert stub.call_count == 1
+    assert [line["response"] for line in read_lines(cache_file)] == [" \n", "answer-1 to Question"]
+
+    restarted: CachedAiProvider = CachedAiProvider(StubAiProvider(), cache_file, cache_blank=False)
+    assert restarted.response(prompt) == "answer-1 to Question"
+    assert restarted.get_cache_stats().hit_count == 1
+
+
+def test_blank_shared_answer_is_not_copied_when_blank_is_excluded(tmp_path: Path) -> None:
+    other_cache_file: Path = tmp_path / "other" / "ai-cache.jsonl"
+    cache_file: Path = tmp_path / "current" / "ai-cache.jsonl"
+    prompt: AiPrompt = AiPrompt("Question")
+    CachedAiProvider(BlankAiProvider(), other_cache_file).response(prompt)
+
+    stub: StubAiProvider = StubAiProvider()
+    provider: CachedAiProvider = CachedAiProvider(stub, cache_file, AiCacheIndex.load([other_cache_file]),
+                                                  cache_blank=False)
+    assert provider.response(prompt) == "answer-1 to Question"
+
+    assert stub.call_count == 1
+    assert provider.get_cache_stats().miss_count == 1
+    assert [line["response"] for line in read_lines(cache_file)] == ["answer-1 to Question"]
+
+
+def test_offline_cached_blank_answer_is_a_miss_when_blank_is_excluded(tmp_path: Path) -> None:
+    cache_file: Path = tmp_path / "ai-cache.jsonl"
+    prompt: AiPrompt = AiPrompt("Question")
+    CachedAiProvider(BlankAiProvider(), cache_file).response(prompt)
+
+    stub: StubAiProvider = StubAiProvider()
+    provider: CachedAiProvider = CachedAiProvider(stub, cache_file, offline=True, cache_blank=False)
+    assert provider.response(prompt) is None
+    assert stub.call_count == 0
+    assert provider.get_cache_stats().miss_count == 1

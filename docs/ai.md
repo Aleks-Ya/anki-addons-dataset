@@ -65,6 +65,11 @@ snapshots' caches and reuses any answer already bought anywhere in the history, 
 the current snapshot's cache file. A steady-state run only pays for addons whose text actually moved,
 and re-running `ai` for an older snapshot, or reverting a prompt change, costs nothing.
 
+A blank summary answer is never cached, and a blank one already in a cache counts as a miss, so the next `ai` run
+asks again: a summary is always one sentence, so a blank one is a failed request (Review Auto Sync kept an empty
+summary bought on 2026-10-21 until this rule). A blank tag answer is cached like any other, because "no tag fits"
+is a valid answer.
+
 `1-raw/` is bundled into `raw.zip` and published, so the cache is part of the public dataset. That is
 what lets `init` restore it on a fresh machine. Each line holds the model, the answer and a SHA-256
 of the prompt; the prompt text itself is not stored.
