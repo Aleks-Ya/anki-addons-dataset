@@ -34,6 +34,9 @@ uv run pytest -v --cov=anki_addons_dataset --cov-report=xml --cov-branch
 # (docs/pipeline.md#5-incremental-download; docs/dataset-release.md#daily-update has the steps).
 # `monthly` = the same steps with a full download, for today's snapshot unless `-d` names one; only download, bundle
 # and upload get the date, so scan, ai, parse and report process every snapshot (docs/dataset-release.md).
+# `reprocess` = `info scan ai parse report bundle upload` for every snapshot, with no download: a code change reaches
+# history/ before the next monthly release (docs/dataset-release.md#reprocess-the-history); it refuses `-d`,
+# `--incremental` and other steps. It uploads, so Claude never runs it.
 # `auto` runs `monthly` or `daily`, as `AutoSelector` decides from the snapshots and the HF release tags
 # (docs/dataset-release.md#automatic-update); it takes no other step and no `--incremental`.
 # `info` logs the version and configuration, then checks the GitHub token, the AI key (one tiny paid answer),
@@ -45,6 +48,7 @@ uv run anki-addons-dataset all -d 2026-01-01  # full pipeline (info first)
 uv run anki-addons-dataset daily              # the daily update of latest/ (uploads; never run as `all`)
 uv run anki-addons-dataset monthly            # the monthly release: a full snapshot, added to history/ and tagged
 uv run anki-addons-dataset auto               # monthly when a release is due, daily otherwise
+uv run anki-addons-dataset reprocess          # every snapshot again with the current code, no download (uploads)
 uv run anki-addons-dataset info               # print version + config only
 uv run anki-addons-dataset init
 uv run anki-addons-dataset download -d 2026-01-01

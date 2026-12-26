@@ -12,7 +12,7 @@ snapshot's `metadata.json` records it as `dataset_version`. Back to the
 A monthly release regenerates `history/` too, so all its snapshots share one schema with `latest/`. A daily update
 regenerates only `latest/`, so after a code change since the last monthly release `latest/` can be on a newer dataset
 version than `history/` (each snapshot's `metadata.json` names its own) until the next monthly release regenerates
-them all.
+them all, or a [reprocess](../dataset-release.md#reprocess-the-history) does.
 
 ## Revisions
 | Revision                                    | Updated                                                   | Use it for                               |

@@ -209,6 +209,25 @@ def test_monthly_rejects_an_incremental_download(monkeypatch: MonkeyPatch, extra
         ScriptArguments()
 
 
+def test_reprocess_expands_to_every_step_but_init_and_download(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'reprocess'])
+    arguments: ScriptArguments = ScriptArguments()
+    assert arguments.get_operations() == [
+        Operation.INFO, Operation.SCAN, Operation.AI, Operation.PARSE, Operation.REPORT, Operation.BUNDLE,
+        Operation.UPLOAD]
+    assert arguments.is_reprocess()
+    assert arguments.get_snapshot_date() is None
+    assert not arguments.is_incremental()
+
+
+@pytest.mark.parametrize("extra", [['-d', '2026-01-01'], ['--incremental'], ['daily'], ['monthly'], ['auto'],
+                                   ['parse']])
+def test_reprocess_rejects_a_date_a_download_and_other_steps(monkeypatch: MonkeyPatch, extra: list[str]):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'reprocess', *extra])
+    with pytest.raises(SystemExit):
+        ScriptArguments()
+
+
 def test_auto_resolves_to_monthly(monkeypatch: MonkeyPatch):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'auto'])
     arguments: ScriptArguments = ScriptArguments()

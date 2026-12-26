@@ -38,6 +38,10 @@ class ScriptArguments:
             parser.error("'monthly' makes a full snapshot: it cannot be combined with 'daily' or '--incremental'")
         if self.is_auto() and (len(self.namespace.operations) > 1 or self.namespace.incremental):
             parser.error("'auto' chooses the steps itself: it cannot be combined with other steps or '--incremental'")
+        if self.is_reprocess() and (len(self.namespace.operations) > 1 or self.namespace.incremental
+                                    or self.namespace.snapshot_date):
+            parser.error("'reprocess' processes every snapshot without a download: "
+                         "it cannot be combined with other steps, '-d' or '--incremental'")
 
     def get_snapshot_date(self) -> Optional[SnapshotDate]:
         snapshot_date: Optional[SnapshotDate] = self.namespace.snapshot_date
@@ -54,6 +58,8 @@ class ScriptArguments:
                 operations.extend(Operation)
             elif operation.lower() in ("daily", "monthly"):
                 operations.extend(member for member in Operation if member != Operation.INIT)
+            elif operation.lower() == "reprocess":
+                operations.extend(member for member in Operation if member not in (Operation.INIT, Operation.DOWNLOAD))
             else:
                 operations.append(Operation[operation.upper()])
         return operations
@@ -63,6 +69,9 @@ class ScriptArguments:
 
     def is_monthly(self) -> bool:
         return any(name.lower() == "monthly" for name in self.namespace.operations)
+
+    def is_reprocess(self) -> bool:
+        return any(name.lower() == "reprocess" for name in self.namespace.operations)
 
     def is_auto(self) -> bool:
         return any(name.lower() == "auto" for name in self.namespace.operations)

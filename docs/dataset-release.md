@@ -7,7 +7,8 @@ The HuggingFace dataset gets two kinds of update:
   - [From a PyPI release](#from-a-pypi-release): `uvx` runs the released package, no checkout needed.
   - [From sources](#from-sources): `uv run` runs the working tree.
 
-An [automatic update](#automatic-update) picks the one that is due.
+An [automatic update](#automatic-update) picks the one that is due. To bring a code change to the published
+`history/` before the next monthly release, [reprocess the history](#reprocess-the-history).
 
 All of them read the same config file (`~/.anki-addons-dataset.yaml`) and working directory. Finish with
 [After the upload](#after-the-upload).
@@ -52,6 +53,29 @@ only what is missing, but rebuilds `latest/`, makes a new HuggingFace commit and
 finished snapshot does not show whether its upload succeeded, so `auto` cannot skip it. A `daily` run by hand on a
 day a release is due leaves an incremental snapshot for that date, which the full download of the `monthly` that
 `auto` picks then refuses: delete `history/YYYY-MM-DD/` of that day and run `auto` again.
+
+## Reprocess the history
+A daily update regenerates only `latest/`, so a release that changes parsing, enrichment, an AI prompt or the export
+reaches the monthly snapshots in `history/` only with the next monthly release. To apply it now, run
+`uvx --refresh anki-addons-dataset reprocess` (or `uv run anki-addons-dataset reprocess`). It runs `info scan ai parse
+report bundle upload` over every snapshot in the working directory and downloads nothing. It cannot be combined with
+other steps, `-d` or `--incremental`. Run it after that day's daily update, so `latest/` is the newest snapshot too.
+
+It needs what the daily update needs (a running `clamd`, a time outside
+[DeepSeek's peak hours](ai.md#deepseek-peak-hours)) and takes longer:
+
+- `scan` rescans every package once with the current signature database (about 5,500, around 10 minutes): a
+  full snapshot accepts only a result of today's version, see [Malware scan](addon-packages.md#malware-scan).
+- `ai` costs nothing unless a prompt or the model changed since the answers were bought; then it buys them for the
+  whole history.
+- `parse` takes about 2 minutes per snapshot while the package analysis cache is valid, and over 10 minutes per
+  snapshot when the package analysis code changed, see [Addon packages](addon-packages.md).
+- `bundle` rebuilds every `history/` entry, because `parse` and `report` rewrite their files.
+
+The upload treats the newest snapshot as usual: an incremental one (the usual case, after a daily update) only moves
+the `v{MAJOR}` branch, with no tag; a full one gets a release tag, `-2`, `-3`... when its tag exists (see
+[Versioning](dataset/versioning.md)). If it fails, run `reprocess` again, or resume with the steps that remain,
+without `-d`, e.g. `uv run anki-addons-dataset parse report bundle upload`.
 
 ## From a PyPI release
 1. Check version: `uvx --refresh anki-addons-dataset info` (`--refresh` once, so a brand-new release is picked up,

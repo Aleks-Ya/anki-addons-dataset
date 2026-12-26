@@ -21,6 +21,7 @@ anki-addons-dataset all -d 2026-01-01                          # info init downl
 anki-addons-dataset daily                                      # today's incremental update, see Incremental download
 anki-addons-dataset monthly                                    # today's monthly release: info download scan ai parse report bundle upload
 anki-addons-dataset auto                                       # monthly or daily, whichever is due, see Automatic update
+anki-addons-dataset reprocess                                  # every snapshot again, no download: info scan ai parse report bundle upload
 ```
 
 ## Snapshot date (`-d`)
@@ -44,7 +45,8 @@ process every snapshot. They take the date only when they are named explicitly, 
 `download parse report -d 2026-01-01`. `monthly` treats the date the same way, today by default. Inside `daily`
 the date, today by default, reaches all of them. `monthly` refuses `daily` and `--incremental`: its download is full.
 `auto` takes `-d` as today's date and then runs `monthly` or `daily` with the date it chooses
-([Automatic update](dataset-release.md#automatic-update)).
+([Automatic update](dataset-release.md#automatic-update)). `reprocess` refuses `-d`: every step of it processes every
+snapshot ([Reprocess the history](dataset-release.md#reprocess-the-history)).
 
 There are three ways to run it, depending on which version you need, plus a sampled run for
 testing a change quickly:

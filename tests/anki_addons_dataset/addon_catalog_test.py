@@ -212,6 +212,14 @@ def test_run_monthly_of_a_sampled_run_skips_upload(monkeypatch: MonkeyPatch, tmp
     assert Operation.UPLOAD not in [operation for operation, _ in __steps(process)]
 
 
+def test_run_reprocess_runs_every_offline_step_on_every_snapshot(monkeypatch: MonkeyPatch, tmp_path: Path):
+    process: Mock = __run(monkeypatch, tmp_path, "reprocess")
+
+    assert __steps(process) == [
+        (Operation.INFO, None), (Operation.SCAN, None), (Operation.AI, None), (Operation.PARSE, None),
+        (Operation.REPORT, None), (Operation.BUNDLE, None), (Operation.UPLOAD, None)]
+
+
 @freeze_time("2027-01-15 08:00:00")
 @pytest.mark.parametrize("meta, incremental", [("daily", True), ("monthly", False)])
 def test_run_auto_runs_the_chosen_meta_operation(monkeypatch: MonkeyPatch, tmp_path: Path, meta: str,
