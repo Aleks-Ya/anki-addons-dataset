@@ -89,7 +89,7 @@ found in the package itself (see [Package](#package)), which can differ from it.
 - `github.contributors` counts only commits made with a GitHub account and stops at 100.
   `github.weekly_commits` covers the last 52 weeks, oldest first, and is `null` when GitHub had not computed it yet.
 - `github.owner_anki_contributions` is the number of commits the repo's owner made to Anki itself
-  (`ankitects/anki`): a sign the author knows Anki's internals, not a quality score. It is `0` for an owner who
+  (`ankitects/anki`): a sign the author knows Anki's internals. It is `0` for an owner who
   made none, including an organization, and counts only commits made with a GitHub account. A renamed or transferred
   repo counts its current owner. The [`authors` table](tables.md#authors) has the largest count of an author's repos.
 - `github.open_issue_count`, `github.closed_issue_count`, `github.open_pr_count`, `github.closed_pr_count` (closed
