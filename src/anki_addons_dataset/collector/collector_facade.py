@@ -19,6 +19,8 @@ from anki_addons_dataset.collector.ai.question.ai_summarizer import AiSummarizer
 from anki_addons_dataset.collector.ai.question.ai_tag_vocabulary import AiTagVocabulary
 from anki_addons_dataset.collector.ai.question.ai_tagger import AiTagger
 from anki_addons_dataset.collector.ai.cache.cached_ai_provider import CachedAiProvider
+from anki_addons_dataset.collector.anki_contributor_resolver import AnkiContributorResolver
+from anki_addons_dataset.collector.anki_contributors_collector import AnkiContributorsCollector
 from anki_addons_dataset.collector.anki_versions_collector import AnkiVersionsCollector
 from anki_addons_dataset.collector.ankiforum.ankiforum_enricher import AnkiForumEnricher
 from anki_addons_dataset.collector.ankiforum.ankiforum_service import AnkiForumService
@@ -90,7 +92,9 @@ class CollectorFacade:
             raw_metadata_collector.set_script_version(script_version)
             raw_metadata_collector.set_start_datetime(datetime.now().replace(microsecond=0))
         github_rest_client: GithubRestClient = GithubRestClient(False, self.__config.github.token_file)
-        AnkiVersionsCollector(GithubService(snapshot_dir, github_rest_client, prev_snapshot_dir)).download()
+        anki_github_service: GithubService = GithubService(snapshot_dir, github_rest_client, prev_snapshot_dir)
+        AnkiVersionsCollector(anki_github_service).download()
+        AnkiContributorsCollector(anki_github_service).download()
         addon_infos: AddonInfos = self.__collect(snapshot_dir, False, prev_snapshot_dir, seeder=seeder)
         cache_index: PackageCacheIndex = PackageCacheIndex.load(self.__working_dir.list_snapshot_dirs())
         known_unavailable: frozenset[PackageKey] = PackageUnavailableList.read(prev_snapshot_dir) \
@@ -195,6 +199,7 @@ class CollectorFacade:
         addon_infos = LicenseResolver.resolve(addon_infos)
         addon_infos = DuplicateResolver(Overrider(snapshot_dir)).resolve(addon_infos)
         addon_infos = GithubManifestSelector.select(addon_infos)
+        addon_infos = AnkiContributorResolver.resolve(addon_infos, AnkiContributorsCollector.read(snapshot_dir))
         cache_miss_count: int = self.__cache_stats(ai_provider, summary_provider, fork_verifier).miss_count
         if cache_miss_count:
             log.warning(f"{cache_miss_count} AI answers (repo choices, forum topic checks, summaries, tags or "

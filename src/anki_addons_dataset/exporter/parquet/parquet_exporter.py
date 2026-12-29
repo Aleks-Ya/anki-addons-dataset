@@ -79,7 +79,8 @@ class ParquetExporter(Exporter):
             ("author_id", pyarrow.int64()), ("addon_count", pyarrow.int64()),
             ("addon_ids", pyarrow.list_(pyarrow.int64())), ("forked_addon_count", pyarrow.int64()),
             ("shared_item_count", pyarrow.int64()), ("likes", pyarrow.int64()), ("dislikes", pyarrow.int64()),
-            ("first_update", pyarrow.date32()), ("last_update", pyarrow.date32())])
+            ("first_update", pyarrow.date32()), ("last_update", pyarrow.date32()),
+            ("anki_contributions", pyarrow.int64())])
         table: pyarrow.Table = pyarrow.Table.from_pylist([dataclasses.asdict(author) for author in authors],
                                                          schema=schema)
         pyarrow.parquet.write_table(table, output_file, compression="zstd")

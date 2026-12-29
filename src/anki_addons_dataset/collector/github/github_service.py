@@ -94,8 +94,9 @@ class GithubService:
         handler: RepoHandler = ReleasesRepoHandler(repo, self.__raw_dir, self.__stage_dir, self.__prev_raw_dir)
         return self.__get_value(handler)
 
-    def get_contributors(self, repo: GithubRepo) -> Optional[list[GithubContributor]]:
-        handler: RepoHandler = ContributorsRepoHandler(repo, self.__raw_dir, self.__stage_dir, self.__prev_raw_dir)
+    def get_contributors(self, repo: GithubRepo, page: int = 1) -> Optional[list[GithubContributor]]:
+        handler: RepoHandler = ContributorsRepoHandler(repo, self.__raw_dir, self.__stage_dir, self.__prev_raw_dir,
+                                                       page)
         return self.__get_value(handler)
 
     def get_weekly_commits(self, repo: GithubRepo) -> Optional[list[int]]:

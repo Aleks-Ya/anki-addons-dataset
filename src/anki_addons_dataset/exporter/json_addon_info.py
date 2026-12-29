@@ -103,6 +103,7 @@ class GitHub:
     releases: Optional[list[Release]]
     contributor_count: Optional[int]
     contributors: Optional[list[Contributor]]
+    owner_anki_contributions: Optional[int]
     commits_last_year: Optional[int]
     weekly_commits: Optional[list[int]]
     has_issues_enabled: Optional[bool]
@@ -365,6 +366,7 @@ class JsonAddonInfo:
                       JsonAddonInfo.__releases(releases),
                       JsonAddonInfo.__optional_len(github.contributors),
                       JsonAddonInfo.__contributors(github.contributors),
+                      github.owner_anki_contributions,
                       sum(github.weekly_commits) if github.weekly_commits is not None else None,
                       github.weekly_commits,
                       *JsonAddonInfo.__issue_history_fields(github.issue_history))

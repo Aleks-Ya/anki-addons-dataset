@@ -2,6 +2,15 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.6
+A new `data` column, `github.owner_anki_contributions`: the number of commits the owner of the addon's GitHub repo
+made to Anki itself (`ankitects/anki`), `0` for an owner who made none, `null` for an addon without a repo.
+
+A new `authors` column, `anki_contributions`: the largest `github.owner_anki_contributions` among the author's
+addons, `null` when none of them has a repo.
+
+Both are `null` in the snapshots downloaded before 2.6, which did not save the Anki contributors.
+
 ## 2.5
 A new `data` column, `forum.shared_with`: the other addons of the snapshot with the same forum topic, empty when the
 topic is not shared.

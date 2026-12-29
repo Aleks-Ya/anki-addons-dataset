@@ -64,6 +64,7 @@ def test_download_snapshot_collects_packages_of_scraped_addons(
         addon_infos: AddonInfos):
     with patch(__COLLECT, return_value=addon_infos), \
             patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiContributorsCollector"), \
             patch("anki_addons_dataset.collector.collector_facade.PackageCollector") as package_collector:
         collector_facade.download_snapshot(snapshot_date)
 
@@ -81,6 +82,7 @@ def test_download_snapshot_skips_the_base_unavailable_packages_only_when_increme
 
     with patch(__COLLECT, return_value=addon_infos), \
             patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiContributorsCollector"), \
             patch("anki_addons_dataset.collector.collector_facade.PackageCollector") as package_collector:
         collector_facade.download_snapshot(SnapshotDate(date(2025, 2, 1)), incremental)
 
@@ -306,6 +308,7 @@ def test_download_snapshot_resumed_keeps_the_recorded_timestamps(
 
     with patch(__COLLECT, return_value=addon_infos), \
             patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiContributorsCollector"), \
             patch("anki_addons_dataset.collector.collector_facade.PackageCollector"):
         collector_facade.download_snapshot(snapshot_date)
 
@@ -387,6 +390,7 @@ def __download(collector_facade: CollectorFacade, snapshot_date: SnapshotDate, a
                incremental: bool) -> Mock:
     with patch(__COLLECT, return_value=addon_infos) as collect, \
             patch("anki_addons_dataset.collector.collector_facade.AnkiVersionsCollector"), \
+            patch("anki_addons_dataset.collector.collector_facade.AnkiContributorsCollector"), \
             patch("anki_addons_dataset.collector.collector_facade.PackageCollector"):
         collector_facade.download_snapshot(snapshot_date, incremental)
     return collect

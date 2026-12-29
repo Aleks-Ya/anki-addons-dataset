@@ -98,6 +98,7 @@ def test_export_addon_infos(snapshot_dir: SnapshotDir, addon_infos: AddonInfos,
                                     'contributor_count': 2,
                                     'contributors': [{'login': 'John', 'contributions': 40},
                                                      {'login': 'Jane', 'contributions': 2}],
+                                    'owner_anki_contributions': 12,
                                     'commits_last_year': 4,
                                     'weekly_commits': [0] * 50 + [3, 1],
                                     'has_issues_enabled': True,
@@ -304,14 +305,14 @@ def test_export_packages_empty_keeps_types(snapshot_dir: SnapshotDir):
 
 def test_export_authors(snapshot_dir: SnapshotDir):
     authors: list[AuthorRow] = [AuthorRow(AuthorId(10), 2, [AddonId(10), AddonId(20)], 1, 5, 7, 3,
-                                          UpdateDate(date(2024, 1, 2)), UpdateDate(date(2026, 2, 3)))]
+                                          UpdateDate(date(2024, 1, 2)), UpdateDate(date(2026, 2, 3)), 12)]
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_authors(authors)
 
     act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "parquet" / "authors.parquet").to_pylist()
     assert act_rows == [{'author_id': 10, 'addon_count': 2, 'addon_ids': [10, 20], 'forked_addon_count': 1,
                          'shared_item_count': 5, 'likes': 7, 'dislikes': 3, 'first_update': date(2024, 1, 2),
-                         'last_update': date(2026, 2, 3)}]
+                         'last_update': date(2026, 2, 3), 'anki_contributions': 12}]
 
 
 def test_export_authors_empty(snapshot_dir: SnapshotDir):
@@ -320,5 +321,5 @@ def test_export_authors_empty(snapshot_dir: SnapshotDir):
 
     schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "authors.parquet")
     assert schema.names == ['author_id', 'addon_count', 'addon_ids', 'forked_addon_count', 'shared_item_count',
-                            'likes', 'dislikes', 'first_update', 'last_update']
+                            'likes', 'dislikes', 'first_update', 'last_update', 'anki_contributions']
     assert pyarrow.parquet.read_table(final_dir / "parquet" / "authors.parquet").num_rows == 0

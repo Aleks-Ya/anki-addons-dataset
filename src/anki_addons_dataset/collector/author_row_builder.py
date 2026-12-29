@@ -24,4 +24,5 @@ class AuthorRowBuilder:
             likes=sum(member.page.like_number for member in members),
             dislikes=sum(member.page.dislike_number for member in members),
             first_update=min(update_dates),
-            last_update=max(update_dates))
+            last_update=max(update_dates),
+            anki_contributions=members[0].author.anki_contributions if members[0].author else None)

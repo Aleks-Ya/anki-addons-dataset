@@ -115,6 +115,7 @@ class JsonHelper:
         return AuthorInfo(
             author_id=AuthorId(data["author_id"]),
             addon_ids=[AddonId(addon_id) for addon_id in data["addon_ids"]],
+            anki_contributions=data.get("anki_contributions"),
         )
 
     @staticmethod
@@ -234,6 +235,7 @@ class JsonHelper:
             if data.get("contributors") is not None else None,
             weekly_commits=list(data["weekly_commits"]) if data.get("weekly_commits") is not None else None,
             issue_history=JsonHelper.__issue_history_from_dict(data.get("issue_history")),
+            owner_anki_contributions=data.get("owner_anki_contributions"),
         )
 
     @staticmethod

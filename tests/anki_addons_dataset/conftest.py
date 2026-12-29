@@ -238,7 +238,8 @@ def addon_info(addon_header: AddonHeader, github_repo: GithubRepo, topic_slug: T
                                     [GithubReleaseAsset("note_size.ankiaddon", 1024, 9)])],
             contributors=[GithubContributor("John", 40), GithubContributor("Jane", 2)],
             weekly_commits=[0] * 50 + [3, 1],
-            issue_history=GithubIssueHistory(True, 2, 5, 1, 1, 3, datetime(2023, 3, 14, 10, 0, 0), 6.5, 4, 1, 2)
+            issue_history=GithubIssueHistory(True, 2, 5, 1, 1, 3, datetime(2023, 3, 14, 10, 0, 0), 6.5, 4, 1, 2),
+            owner_anki_contributions=12
         ),
         forum=AnkiForumInfo(
             anki_forum_url=URL("https://forums.ankiweb.net/t/note-size-addon-support/46001"),
@@ -256,7 +257,8 @@ def addon_info(addon_header: AddonHeader, github_repo: GithubRepo, topic_slug: T
         ),
         author=AuthorInfo(
             author_id=AuthorId(1188705668),
-            addon_ids=[AddonId(1188705668), AddonId(1312127886), AddonId(1956435337)]
+            addon_ids=[AddonId(1188705668), AddonId(1312127886), AddonId(1956435337)],
+            anki_contributions=12
         )
     )
 

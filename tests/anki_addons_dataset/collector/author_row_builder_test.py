@@ -65,3 +65,13 @@ def test_sorts_by_addon_count_then_author_id(addon_info: AddonInfo):
 
 def test_no_authors_give_no_rows(addon_info: AddonInfo):
     assert AuthorRowBuilder.rows(AddonInfos([__member(addon_info, 10, None, date(2024, 1, 2))])) == []
+
+
+def test_anki_contributions_come_from_the_author(addon_info: AddonInfo):
+    member: AddonInfo = __member(addon_info, 10, 10, date(2024, 1, 2))
+    assert member.author is not None
+    addon_infos: AddonInfos = AddonInfos([replace(member, author=replace(member.author, anki_contributions=12))])
+
+    rows: list[AuthorRow] = AuthorRowBuilder.rows(addon_infos)
+
+    assert [row.anki_contributions for row in rows] == [12]

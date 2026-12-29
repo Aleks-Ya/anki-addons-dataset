@@ -59,5 +59,7 @@ The addon authors, one row per author group of the main table's `author` column 
   `anki_web.other_items_count` of the group plus one, at least `addon_count`.
 - `likes` and `dislikes` are the sums of the addons' counts; `first_update` and `last_update` the oldest and newest
   `anki_web.update_date`.
+- `anki_contributions` is the largest `github.owner_anki_contributions` of the author's addons (see
+  [GitHub activity](addons.md#github-activity)), `null` when none of them has a GitHub repo.
 - Addons with an unknown author are left out, so a snapshot downloaded before author pages were collected has an
   empty table.
