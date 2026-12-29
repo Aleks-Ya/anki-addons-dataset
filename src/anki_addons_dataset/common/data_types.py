@@ -7,7 +7,7 @@ SnapshotDate = NewType("SnapshotDate", date)
 ReportDate = NewType("ReportDate", datetime)
 ScriptVersion = NewType("ScriptVersion", str)
 DatasetVersion = NewType("DatasetVersion", str)
-DATASET_VERSION: DatasetVersion = DatasetVersion("2.6")
+DATASET_VERSION: DatasetVersion = DatasetVersion("2.7")
 AddonId = NewType("AddonId", int)
 AddonTitle = NewType("AddonTitle", str)
 AddonRating = NewType("AddonRating", int)
@@ -230,6 +230,7 @@ class GithubInfo:
     weekly_commits: Optional[list[int]] = None
     issue_history: Optional[GithubIssueHistory] = None
     owner_anki_contributions: Optional[int] = None
+    owner_is_organization: Optional[bool] = None
 
     def get_canonical_id(self) -> GithubRepoId:
         return GithubRepoId((self.canonical_repo or self.github_repo).get_id().lower())
@@ -399,6 +400,7 @@ class AuthorInfo:
     author_id: AuthorId
     addon_ids: list[AddonId]
     anki_contributions: Optional[int] = None
+    github_account: Optional[GithubUserName] = None
 
 
 @dataclass(frozen=True)
@@ -413,6 +415,7 @@ class AuthorRow:
     first_update: UpdateDate
     last_update: UpdateDate
     anki_contributions: Optional[int] = None
+    github_account: Optional[GithubUserName] = None
 
 
 @dataclass(frozen=True)

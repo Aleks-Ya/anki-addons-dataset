@@ -2,6 +2,14 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.7
+Addons published from several AnkiWeb accounts by one GitHub user are one author now: author groups whose Contact
+Author links name the same GitHub user account (not an organization, and no fork or repo of another group) are
+merged, see [author](addons.md#author). Their `author.id`, the `authors` rows and `github.repo_sharing` change,
+for 4 accounts in the 2026-12-29 snapshot.
+
+A new `authors` column, `github_account`: the author's GitHub account, `null` when none is certain.
+
 ## 2.6
 A new `data` column, `github.owner_anki_contributions`: the number of commits the owner of the addon's GitHub repo
 made to Anki itself (`ankitects/anki`), `0` for an owner who made none, `null` for an addon without a repo.

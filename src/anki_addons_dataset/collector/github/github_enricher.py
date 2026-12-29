@@ -91,7 +91,8 @@ class GithubEnricher(Enricher):
             manifest_files=manifest_files if len(manifest_files) > 1 else [],
             dependencies=dependencies, readme=readme,
             ai_tooling_markers=ai_tooling_markers, fork_source=repo_meta.fork_source,
-            canonical_repo=repo_meta.canonical_repo, releases=releases,
+            canonical_repo=repo_meta.canonical_repo, owner_is_organization=repo_meta.owner_is_organization,
+            releases=releases,
             contributors=contributors, weekly_commits=weekly_commits, issue_history=issue_history)
 
     def _done(self) -> int:

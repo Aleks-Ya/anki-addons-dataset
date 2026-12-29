@@ -347,6 +347,26 @@ def test_get_repo_info_reads_the_canonical_repo(github_service: GithubService, g
                                                                                  GithubRepoName("Pokemanki"))
 
 
+def test_get_repo_info_reads_an_organization_owner(github_service: GithubService, github_rest_client: GithubRestClient,
+                                                   github_repo: GithubRepo):
+    github_rest_client.get_from_url = __mock_content(
+        """{"name":"Pokemanki","owner":{"login":"NewOrg","type":"Organization"}}""")
+    assert github_service.get_repo_info(github_repo).owner_is_organization is True
+
+
+def test_get_repo_info_reads_a_user_owner(github_service: GithubService, github_rest_client: GithubRestClient,
+                                          github_repo: GithubRepo):
+    github_rest_client.get_from_url = __mock_content("""{"name":"Pokemanki","owner":{"login":"Me","type":"User"}}""")
+    assert github_service.get_repo_info(github_repo).owner_is_organization is False
+
+
+def test_get_repo_info_without_an_owner_type_has_no_owner_kind(github_service: GithubService,
+                                                               github_rest_client: GithubRestClient,
+                                                               github_repo: GithubRepo):
+    github_rest_client.get_from_url = __mock_content("""{"name":"Pokemanki","owner":{"login":"Me"}}""")
+    assert github_service.get_repo_info(github_repo).owner_is_organization is None
+
+
 def test_get_repo_info_without_an_owner_has_no_canonical_repo(github_service: GithubService,
                                                                github_rest_client: GithubRestClient,
                                                                github_repo: GithubRepo):

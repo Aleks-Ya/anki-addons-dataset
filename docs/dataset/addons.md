@@ -20,6 +20,19 @@ shared N other item(s)" lists. `author.id` is the smallest addon ID in the group
 change between snapshots. `anki_web.other_items_count` is that N, shared decks included. The
 [`authors` table](tables.md#authors) has one row per author.
 
+One person can publish from several AnkiWeb accounts, so groups that name the same GitHub account become one
+author. The evidence is an addon whose Contact Author link names its `github` repo (`github.repo_source` is
+`contact_author`), when the repo:
+- belongs to a GitHub user, not an organization (for a repo GitHub no longer serves, as another repo of the
+  snapshot with the same owner shows),
+- is no fork,
+- is not the repo of an addon in another group (someone who republishes an addon can link its original repo).
+
+The repo's current owner is the group's GitHub account when the group's evidence names exactly one account and
+no Contact Author link of the group names another GitHub account, except an organization that owns a repo of the
+snapshot. Groups with the same account are merged. A group that republishes addons of other people links their
+accounts, so it is never merged.
+
 ## GitHub repo and forum topic
 `github` and `forum` describe the addon's own repo and topic, or are `null` when none was found.
 `github.repo_source` and `forum.topic_source` say how it was chosen:

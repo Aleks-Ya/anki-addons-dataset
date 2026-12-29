@@ -202,7 +202,9 @@ def test_addon_infos_dump_reads_legacy_dump_without_new_github_fields(addon_info
     envelope["addon_infos"][0]["github"].pop("manifest_path")
     envelope["addon_infos"][0]["github"].pop("manifest_files")
     envelope["addon_infos"][0]["github"].pop("owner_anki_contributions")
+    envelope["addon_infos"][0]["github"].pop("owner_is_organization")
     envelope["addon_infos"][0]["author"].pop("anki_contributions")
+    envelope["addon_infos"][0]["author"].pop("github_account")
     envelope["addon_infos"][0].pop("duplicate_of")
     dump_file.write_text(json.dumps(envelope))
 
@@ -213,8 +215,10 @@ def test_addon_infos_dump_reads_legacy_dump_without_new_github_fields(addon_info
     assert read_addon_infos[0].github.manifest_path is None
     assert read_addon_infos[0].github.manifest_files == []
     assert read_addon_infos[0].github.owner_anki_contributions is None
+    assert read_addon_infos[0].github.owner_is_organization is None
     assert read_addon_infos[0].author is not None
     assert read_addon_infos[0].author.anki_contributions is None
+    assert read_addon_infos[0].author.github_account is None
     assert read_addon_infos[0].duplicate_of is None
 
 

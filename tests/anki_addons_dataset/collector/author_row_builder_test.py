@@ -4,7 +4,7 @@ from typing import Optional
 
 from anki_addons_dataset.collector.author_row_builder import AuthorRowBuilder
 from anki_addons_dataset.common.data_types import AddonId, AddonInfo, AddonInfos, AuthorId, AuthorInfo, AuthorRow, \
-    ForkEvidence, ForkRelation, UpdateDate
+    ForkEvidence, ForkRelation, GithubUserName, UpdateDate
 
 
 def __member(addon_info: AddonInfo, addon_id: int, author_id: Optional[int], update_date: date, likes: int = 0,
@@ -75,3 +75,14 @@ def test_anki_contributions_come_from_the_author(addon_info: AddonInfo):
     rows: list[AuthorRow] = AuthorRowBuilder.rows(addon_infos)
 
     assert [row.anki_contributions for row in rows] == [12]
+
+
+def test_github_account_comes_from_the_author(addon_info: AddonInfo):
+    member: AddonInfo = __member(addon_info, 10, 10, date(2024, 1, 2))
+    assert member.author is not None
+    addon_infos: AddonInfos = AddonInfos([replace(member, author=replace(
+        member.author, github_account=GithubUserName("RumovZ")))])
+
+    rows: list[AuthorRow] = AuthorRowBuilder.rows(addon_infos)
+
+    assert [row.github_account for row in rows] == ["RumovZ"]
