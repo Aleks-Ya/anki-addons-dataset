@@ -181,7 +181,8 @@ def test_verify_topic_code_adds_the_code_to_the_topic_link_prompt():
     AiForumVerifier(code_provider).verify_topic_code(__addon_info(), __topic())
     AiForumVerifier(link_provider).verify_topic_link(__addon_info(), __topic())
     assert code_provider.prompt == f"<addon_code>123456789</addon_code>\n{link_provider.prompt}"
-    assert link_provider.prompt is not None and "addon_code" not in link_provider.prompt
+    assert link_provider.prompt is not None
+    assert "addon_code" not in link_provider.prompt
 
 
 def test_verify_topic_code_has_its_own_instructions():
