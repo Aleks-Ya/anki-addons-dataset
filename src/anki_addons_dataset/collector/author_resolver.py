@@ -42,7 +42,7 @@ class AuthorResolver:
         for members, account in zip(groups, accounts, strict=True):
             group_ids: list[AddonId] = [member.header.id for member in members]
             author: AuthorInfo = AuthorInfo(AuthorId(group_ids[0]), group_ids, github_account=account)
-            authors.update({addon_id: author for addon_id in group_ids})
+            authors.update(dict.fromkeys(group_ids, author))
         unresolved_count: int = len(addon_infos) - len(known)
         if unresolved_count:
             log.warning(f"{unresolved_count} addons have other items, but no author page covers them")
