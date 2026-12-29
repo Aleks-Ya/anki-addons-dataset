@@ -95,3 +95,76 @@ def test_candidates_are_ordered_direct_first_then_by_posts(addon_info: AddonInfo
         __linked(3, "shige", [restart], posts_count=1),
     ], {})
     assert __directs(candidates) == {restart: [(3, True), (2, False), (1, False)]}
+
+
+def __coded(topic_id: int, creator: str, text: str, title: str = "Support: Restart add-ons",
+            links: Optional[list[AddonId]] = None, posts_count: int = 5) -> AnkiForumLinkedTopic:
+    linked: AnkiForumLinkedTopic = __linked(topic_id, creator, links or [], title, posts_count)
+    post: AnkiForumPost = replace(linked.content.posts[0], text=text)
+    return replace(linked, content=replace(linked.content, posts=[post]))
+
+
+def __kinds(candidates: dict[AddonId, list[AnkiForumLinkCandidate]]
+            ) -> dict[AddonId, list[tuple[int, bool, bool]]]:
+    return {addon_id: [(candidate.topic.id, candidate.direct, candidate.by_code) for candidate in addon_candidates]
+            for addon_id, addon_candidates in candidates.items()}
+
+
+def test_code_after_a_cue_word_is_a_code_candidate(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart, github_user="shige")])
+    candidates = AnkiForumLinkMatcher.find_candidates(
+        addon_infos, [__coded(1, "someone", f"Install it with AnkiWeb code {restart}.")], {})
+    assert __kinds(candidates) == {restart: [(1, False, True)]}
+
+
+def test_sole_code_by_the_author_is_direct(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart, github_user="shige")])
+    candidates = AnkiForumLinkMatcher.find_candidates(addon_infos, [__coded(1, "shige", f"Add-on ID: {restart}")], {})
+    assert __kinds(candidates) == {restart: [(1, True, True)]}
+
+
+def test_code_without_a_cue_word_is_ignored(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart)])
+    candidates = AnkiForumLinkMatcher.find_candidates(
+        addon_infos, [__coded(1, "someone", f"Installed add-ons: {restart}, 12345678")], {})
+    assert candidates == {}
+
+
+def test_code_in_a_question_topic_is_ignored(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart)])
+    candidates = AnkiForumLinkMatcher.find_candidates(
+        addon_infos, [__coded(1, "someone", f"code {restart}", title="Restart is not working")], {})
+    assert candidates == {}
+
+
+def test_code_outside_the_catalog_or_of_an_addon_with_a_topic_is_ignored(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart, forum=__forum(9))])
+    candidates = AnkiForumLinkMatcher.find_candidates(
+        addon_infos, [__coded(1, "someone", f"code {restart}, code 99999999")], {})
+    assert candidates == {}
+
+
+def test_linked_and_named_addon_is_only_a_link_candidate(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart, github_user="shige")])
+    candidates = AnkiForumLinkMatcher.find_candidates(
+        addon_infos, [__coded(1, "shige", f"AnkiWeb code {restart}", links=[restart])], {})
+    assert __kinds(candidates) == {restart: [(1, True, False)]}
+
+
+def test_several_codes_give_a_candidate_each_and_none_is_direct(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart, github_user="shige"),
+                                          __addon(addon_info, restart_v2, github_user="shige"),
+                                          __addon(addon_info, other, github_user="shige")])
+    text: str = f"Restart: AnkiWeb code {restart}\nRestart 2: AnkiWeb code {restart_v2}"
+    candidates = AnkiForumLinkMatcher.find_candidates(addon_infos, [__coded(1, "shige", text, links=[other])], {})
+    assert __kinds(candidates) == {restart: [(1, False, True)], restart_v2: [(1, False, True)],
+                                   other: [(1, False, False)]}
+
+
+def test_link_candidates_come_before_code_candidates(addon_info: AddonInfo):
+    addon_infos: AddonInfos = AddonInfos([__addon(addon_info, restart)])
+    candidates = AnkiForumLinkMatcher.find_candidates(addon_infos, [
+        __coded(1, "user", f"code {restart}", posts_count=9),
+        __linked(2, "user", [restart], posts_count=1),
+    ], {})
+    assert __kinds(candidates) == {restart: [(2, False, False), (1, False, True)]}

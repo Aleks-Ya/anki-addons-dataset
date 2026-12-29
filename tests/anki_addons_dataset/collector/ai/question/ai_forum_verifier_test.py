@@ -163,3 +163,35 @@ def test_verify_package_link_has_its_own_instructions():
     AiForumVerifier(providers[3]).verify(__addon_info(), forum_url, __topic())
     assert "a file of the addon's own package does" in providers[0].instructions
     assert len({provider.instructions for provider in providers}) == 4
+
+
+@pytest.mark.parametrize("response, exp_answer", [
+    ("yes", AiForumAnswer(True)),
+    ("no", AiForumAnswer(False)),
+    (None, None),
+])
+def test_verify_topic_code_answer(response: Optional[str], exp_answer: Optional[AiForumAnswer]):
+    provider: RecordingAiProvider = RecordingAiProvider(AiResponseText(response) if response else None)
+    assert AiForumVerifier(provider).verify_topic_code(__addon_info(), __topic()) == exp_answer
+
+
+def test_verify_topic_code_adds_the_code_to_the_topic_link_prompt():
+    code_provider: RecordingAiProvider = RecordingAiProvider(AiResponseText("yes"))
+    link_provider: RecordingAiProvider = RecordingAiProvider(AiResponseText("yes"))
+    AiForumVerifier(code_provider).verify_topic_code(__addon_info(), __topic())
+    AiForumVerifier(link_provider).verify_topic_link(__addon_info(), __topic())
+    assert code_provider.prompt == f"<addon_code>123456789</addon_code>\n{link_provider.prompt}"
+    assert link_provider.prompt is not None and "addon_code" not in link_provider.prompt
+
+
+def test_verify_topic_code_has_its_own_instructions():
+    providers: list[RecordingAiProvider] = [RecordingAiProvider(AiResponseText("yes")) for _ in range(5)]
+    AiForumVerifier(providers[0]).verify_topic_code(__addon_info(), __topic())
+    AiForumVerifier(providers[1]).verify_topic_link(__addon_info(), __topic())
+    AiForumVerifier(providers[2]).verify_title_match(__addon_info(), __topic())
+    AiForumVerifier(providers[3]).verify(__addon_info(), forum_url, __topic())
+    AiForumVerifier(providers[4]).verify_package_link(__addon_info(), __topic(), [])
+    assert providers[0].instructions is not None
+    assert "names the addon's AnkiWeb code" in providers[0].instructions
+    assert "names several addons by their codes is the own topic of each of them" in providers[0].instructions
+    assert len({provider.instructions for provider in providers}) == 5

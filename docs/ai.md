@@ -43,6 +43,15 @@ override, or the owner of one of its GitHub repos. Otherwise one more request wi
 the topic is the addon's own, trying the author's topics first and stopping at the first `yes`. Both export
 `forum.topic_source` as `topic_link`; a `no` or no cached answer attaches nothing.
 
+Some first posts name an addon by its AnkiWeb code instead of linking it, such as a support topic an author keeps for
+several addons ("AnkiWeb code 1325171975"). `AnkiForumLinkMatcher` also takes the codes of addons without a topic from
+the first post's text, but only after a cue word (`code`, `ID` or `AnkiWeb`) and only when the title is not a
+question: error reports often paste the ids of every installed addon. A code the post also links counts as a link.
+These candidates come after the link candidates, follow the same no-request rule, and otherwise ask
+`verify_topic_code`, with its own instructions and the addon's code at the top of the prompt, so the other forum
+prompts and their cached answers stay unchanged. Both export `forum.topic_source` as `topic_code`. One topic can be
+attached to every addon it names.
+
 Some addons link their support topic only from their own code, such as a "report a bug" menu item.
 `PackageForumLinks` reads the forum links in the text files of the addon's newest package (the newest file of its
 highest branch), and the links to Add-ons category topics become candidates, the most linked first. Code also links

@@ -4,7 +4,8 @@ from typing import Any, Optional
 
 from anki_addons_dataset.common.anki_version import AnkiVersionCodec
 from anki_addons_dataset.common.data_types import AddonInfos, AddonInfo, AddonDescription, GithubInfo, AddonManifest, \
-    HtmlStr, AddonId, AddonPackage, GithubRelease, GithubContributor, GithubIssueHistory, AiTag
+    HtmlStr, AddonId, AddonPackage, GithubRelease, GithubContributor, GithubIssueHistory, AiTag, \
+    TopicId
 
 
 @dataclass
@@ -127,6 +128,7 @@ class Forum:
     posts_count: Optional[int]
     topic_source: Optional[str]
     created_by: Optional[str]
+    shared_with: list[int]
 
 
 @dataclass
@@ -237,9 +239,10 @@ class JsonAddonInfo:
         forks: dict[AddonId, list[int]] = JsonAddonInfo.__forks(addon_infos)
         duplicates: dict[AddonId, list[int]] = JsonAddonInfo.__duplicates(addon_infos)
         repo_addons: dict[str, list[AddonInfo]] = JsonAddonInfo.__repo_addons(addon_infos)
+        topic_addons: dict[TopicId, list[int]] = JsonAddonInfo.__topic_addons(addon_infos)
         for addon in addon_infos:
             github: Optional[GitHub] = JsonAddonInfo.__github(addon, repo_addons)
-            forum: Optional[Forum] = JsonAddonInfo.__forum(addon)
+            forum: Optional[Forum] = JsonAddonInfo.__forum(addon, topic_addons)
             branches: list[Branch] = JsonAddonInfo.__branches(addon)
             anki_web: AnkiWeb = AnkiWeb(addon.header.title, addon.header.addon_page_url,
                                         addon.page.contact_author_url, addon.page.description, addon.header.rating,
@@ -289,6 +292,14 @@ class JsonAddonInfo:
             if addon.github is not None:
                 repo_addons.setdefault(addon.github.get_canonical_id(), []).append(addon)
         return repo_addons
+
+    @staticmethod
+    def __topic_addons(addon_infos: AddonInfos) -> dict[TopicId, list[int]]:
+        topic_addons: dict[TopicId, list[int]] = {}
+        for addon in sorted(addon_infos, key=lambda addon_info: addon_info.header.id):
+            if addon.forum is not None:
+                topic_addons.setdefault(addon.forum.topic_id, []).append(addon.header.id)
+        return topic_addons
 
     @staticmethod
     def __repo_sharing(addons: list[AddonInfo]) -> Optional[str]:
@@ -420,7 +431,7 @@ class JsonAddonInfo:
                         str(max_version_kind))
 
     @staticmethod
-    def __forum(addon: AddonInfo) -> Optional[Forum]:
+    def __forum(addon: AddonInfo, topic_addons: dict[TopicId, list[int]]) -> Optional[Forum]:
         if not addon or not addon.forum:
             return None
         anki_forum_url: Optional[str] = addon.forum.anki_forum_url
@@ -430,7 +441,8 @@ class JsonAddonInfo:
         posts_count: Optional[int] = addon.forum.posts_count
         topic_source: Optional[str] = str(addon.forum.topic_source)
         return Forum(anki_forum_url, slug, topic_id, last_posted_at, posts_count, topic_source,
-                     addon.forum.created_by)
+                     addon.forum.created_by,
+                     [other for other in topic_addons[addon.forum.topic_id] if other != addon.header.id])
 
     @staticmethod
     def __ai(addon: AddonInfo) -> Optional[Ai]:

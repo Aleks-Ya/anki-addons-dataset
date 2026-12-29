@@ -107,10 +107,11 @@ class AnkiForumTopicDiscoverer:
     def __attach_link(self, addon_info: AddonInfo, candidates: list[AnkiForumLinkCandidate],
                       contents: dict[int, AnkiForumTopicContent], verifier: AiForumVerifier) -> AddonInfo:
         for candidate in candidates:
-            if candidate.direct or self.__is_own(verifier.verify_topic_link, addon_info, candidate.topic,
-                                                 contents[candidate.topic.id]):
-                return copy.replace(addon_info,
-                                    forum=self.__forum_info(candidate.topic, AnkiForumTopicSource.TOPIC_LINK))
+            question: AiForumQuestion = verifier.verify_topic_code if candidate.by_code else verifier.verify_topic_link
+            if candidate.direct or self.__is_own(question, addon_info, candidate.topic, contents[candidate.topic.id]):
+                topic_source: AnkiForumTopicSource = AnkiForumTopicSource.TOPIC_CODE if candidate.by_code \
+                    else AnkiForumTopicSource.TOPIC_LINK
+                return copy.replace(addon_info, forum=self.__forum_info(candidate.topic, topic_source))
         return addon_info
 
     def __attach_package_linked(self, addon_infos: AddonInfos, topics: list[AnkiForumCategoryTopic],

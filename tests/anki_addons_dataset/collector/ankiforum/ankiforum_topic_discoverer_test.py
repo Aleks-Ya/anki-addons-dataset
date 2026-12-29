@@ -215,6 +215,41 @@ def test_linked_topic_is_not_a_title_candidate(anki_forum_service: Mock, addon_i
         (1, AnkiForumTopicSource.TOPIC_LINK), (2, AnkiForumTopicSource.TITLE_MATCH)]
 
 
+def __coded_addon_infos(addon_info: AddonInfo) -> AddonInfos:
+    return AddonInfos([replace(addon_info, forum=None, github=None, header=replace(
+        addon_info.header, id=AddonId(addon_id), title=AddonTitle(title))) for addon_id, title in [
+        (1325171975, "Bold Color Buttons"), (1620503194, "One-Click Translator"), (238518472, "Wallpaper")]])
+
+
+def __coded_content() -> AnkiForumTopicContent:
+    text: str = ("This is the contact topic for three add-ons: Bold Color Buttons: AnkiWeb code 1325171975 "
+                 "One-Click Translator: AnkiWeb code 1620503194 Wallpaper: AnkiWeb code 238518472")
+    return AnkiForumTopicContent("Image Search", "cartoes_br", 1, [AnkiForumPost(1, "cartoes_br", text, [])])
+
+
+def test_topic_naming_several_addon_codes_is_attached_to_each(anki_forum_service: Mock, addon_info: AddonInfo,
+                                                              last_posted_at: LastPostedAt):
+    __contents(anki_forum_service, {2: __coded_content()})
+    verifier: Mock = __verifier()
+    verifier.verify_topic_code.return_value = AiForumAnswer(True)
+    result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(
+        __coded_addon_infos(addon_info))
+    assert {info.forum for info in result} == {AnkiForumInfo(
+        URL("https://forums.ankiweb.net/t/image-search/2"), TopicSlug("image-search"), TopicId(2), last_posted_at,
+        PostsCount(2), AnkiForumTopicSource.TOPIC_CODE, "author")}
+    assert verifier.verify_topic_code.call_count == 3
+    verifier.verify_topic_link.assert_not_called()
+
+
+def test_topic_code_rejected_by_ai_attaches_nothing(anki_forum_service: Mock, addon_info: AddonInfo):
+    __contents(anki_forum_service, {2: __coded_content()})
+    verifier: Mock = __verifier()
+    verifier.verify_topic_code.return_value = AiForumAnswer(False)
+    result: AddonInfos = AnkiForumTopicDiscoverer(anki_forum_service, verifier).discover(
+        __coded_addon_infos(addon_info))
+    assert [info.forum for info in result] == [None, None, None]
+
+
 def __package_links(*links: PackageTopicLink) -> Mock:
     package_forum_links: Mock = Mock(spec=PackageForumLinks)
     package_forum_links.topic_links.return_value = list(links)

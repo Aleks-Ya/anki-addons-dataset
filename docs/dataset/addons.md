@@ -34,6 +34,8 @@ change between snapshots. `anki_web.other_items_count` is that N, shared decks i
   posted by the addon's author or confirmed by a large language model
 - `package_link` (topic): a forum Add-ons topic the page does not link, but a file of the addon's newest package does,
   confirmed by a large language model
+- `topic_code` (topic): a forum Add-ons topic the page does not link, whose first post names the addon's AnkiWeb code
+  (`AnkiWeb code 1325171975`) without linking it, posted by the addon's author or confirmed by a large language model
 
 `forum.created_by` is the Anki Forum username of the user who opened the topic: often the addon's
 author, but not always, for example when a user opened the topic to report a problem.
@@ -45,6 +47,12 @@ the repo is not shared), and `github.repo_sharing` is `same_author` or `cross_au
 `null` otherwise or when an author is unknown. Repos are matched by their current GitHub name, so addons that link a
 renamed or transferred repo under different names share it. All repo-level fields (stars, issues, commits, releases,
 ...) repeat across `shared_with`: count each repo once before summing them.
+
+## Shared topics
+Several addons can have the same `forum` topic, usually a support topic an author keeps for several addons.
+`forum.shared_with` lists the other addons of the snapshot with the same `forum.topic_id` (empty when the topic is not
+shared). Topic-level fields (`posts_count`, `last_posted_at`, `created_by`) repeat across `shared_with`: count each
+topic once before summing them.
 
 ## Manifest
 `github.manifest` is the addon's `manifest.json` in its repo, at `github.manifest_path`. In a repo with several

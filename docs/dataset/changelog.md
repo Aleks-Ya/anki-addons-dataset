@@ -2,6 +2,14 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 2.5
+A new `data` column, `forum.shared_with`: the other addons of the snapshot with the same forum topic, empty when the
+topic is not shared.
+
+A new `forum.topic_source` value, `topic_code`: a forum Add-ons topic the addon page does not link, whose first post
+names the addon's AnkiWeb code without linking it, posted by the addon's author or confirmed by a large language
+model. Snapshots downloaded before 2.1 saved only some of the category topics, so they get it for those only.
+
 ## 2.4
 A new `data` column, `forum.created_by`: the Anki Forum username of the user who opened the addon's topic,
 `null` when the addon has no topic.

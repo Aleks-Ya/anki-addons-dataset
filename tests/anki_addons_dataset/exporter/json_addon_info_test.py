@@ -7,7 +7,7 @@ from anki_addons_dataset.common.data_types import GithubIssueHistory, AddonInfos
     PostsCount, AddonManifest, SpdxLicense, Topic, DependencyName, LanguageName, URL, GithubReadme, PageLink, \
     PageLinkSection, AddonId, ForkRelation, ForkEvidence, AddonPackage, AddonPackages, AnkiPointVersion, AuthorInfo, \
     AuthorId, GithubRepo, GithubUserName, GithubRepoName, DuplicateRelation, DuplicateEvidence, PackageScan, \
-    PackageLicenseSource, AddonLicense, LicenseSource
+    PackageLicenseSource, AddonLicense, LicenseSource, TopicId
 from anki_addons_dataset.exporter.json_addon_info import JsonAddonInfo
 
 
@@ -108,7 +108,7 @@ def test_addon_infos_to_json(addon_infos: AddonInfos):
                                    'topic_id': 46001,
                                    'last_posted_at': '2023-09-10 12:00:00+00:00',
                                    'posts_count': 42, 'topic_source': 'contact_author',
-                                   'created_by': 'author'},
+                                   'created_by': 'author', 'shared_with': []},
                          'ai': {'summary': 'Shows the size of the collection and of individual notes.',
                                 'model': 'test-model',
                                 'tags': ['statistics']},
@@ -315,7 +315,7 @@ def test_addon_infos_to_json_empty_posts_count(addon_info: AddonInfo):
                                    'topic_id': 46001,
                                    'last_posted_at': '2023-09-10 12:00:00+00:00',
                                    'posts_count': None, 'topic_source': 'contact_author',
-                                   'created_by': 'author'},
+                                   'created_by': 'author', 'shared_with': []},
                          'ai': {'summary': 'Shows the size of the collection and of individual notes.',
                                 'model': 'test-model',
                                 'tags': ['statistics']},
@@ -337,7 +337,7 @@ def test_addon_infos_to_json_empty_last_posted_at(addon_info: AddonInfo):
                                     'topic_id': 46001,
                                     'last_posted_at': None,
                                     'posts_count': 42, 'topic_source': 'contact_author',
-                                    'created_by': 'author'}
+                                    'created_by': 'author', 'shared_with': []}
 
 
 def test_addon_infos_to_json_with_enrichment_fields(addon_info: AddonInfo):
@@ -489,6 +489,19 @@ def test_addon_infos_to_json_shared_repo(addon_info: AddonInfo):
         (90, [100], "same_author"),
         (100, [90], "same_author"),
         (110, [], None)]
+
+
+def test_addon_infos_to_json_shared_topic(addon_info: AddonInfo):
+    def addon(addon_id: int, topic_id: Optional[int]) -> AddonInfo:
+        assert addon_info.forum is not None
+        forum: Optional[AnkiForumInfo] = replace(addon_info.forum, topic_id=TopicId(topic_id)) \
+            if topic_id is not None else None
+        return replace(addon_info, header=replace(addon_info.header, id=AddonId(addon_id)), forum=forum)
+
+    act_json: list[dict[str, Any]] = to_dicts(AddonInfos([
+        addon(30, 1), addon(10, 1), addon(20, 1), addon(40, 2), addon(50, None)]))
+    assert [(item["id"], item["forum"]["shared_with"] if item["forum"] else None) for item in act_json] == [
+        (30, [10, 20]), (10, [20, 30]), (20, [10, 30]), (40, []), (50, None)]
 
 
 def test_addon_infos_to_json_package_summarizes_the_newest_branch(addon_info: AddonInfo):
