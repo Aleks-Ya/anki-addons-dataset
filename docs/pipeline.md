@@ -24,6 +24,11 @@ anki-addons-dataset auto                                       # monthly or dail
 anki-addons-dataset reprocess                                  # every snapshot again, no download: info scan ai parse report bundle upload
 ```
 
+A run of any step but `info` holds an exclusive lock on `<working_dir>/run.lock`, so a second run on the same working
+directory fails at once and names the pid and start time of the run holding it. The lock is held on the open file and
+ends with the process, even one that crashed or was killed. The file itself stays, unlocked, and names the last run:
+there is never a need to delete it.
+
 ## Snapshot date (`-d`)
 
 `scan`, `ai`, `parse` and `report` process every snapshot in `history/` by default. With `-d` they process
