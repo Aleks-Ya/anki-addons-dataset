@@ -22,11 +22,11 @@ How addon version ranges are parsed: [anki-versions.md](../anki-versions.md).
 The user reviews from the AnkiWeb addon pages, one row per review: `addon_id`, `date`, `vote` (`like` or
 `dislike`), `text` (empty for a review without text) and `author_reply` (or `null`). AnkiWeb does not show
 reviewers, so there is no reviewer column. The `likes`/`dislikes` counts of the main table can differ slightly
-from the votes of the listed reviews. Parquet only.
+from the votes of the listed reviews.
 
 ## packages
 The `.ankiaddon` packages served by AnkiWeb, one row per addon branch; `file_name` is the file under
-`packages/{addon_id}/` (see [files](files.md)) and ends with the SHA-256 of its content. Parquet only.
+`packages/{addon_id}/` (see [files](files.md)) and ends with the SHA-256 of its content.
 - Languages are detected from file content by [Magika](https://github.com/google/magika) and named as on GitHub
   (`Python`, `C++`, `Assembly`), like `github.language_bytes`. Unlike GitHub, they include bundled libraries and
   data formats such as `JSON`.
@@ -51,7 +51,7 @@ How packages are downloaded and analyzed: [addon-packages.md](../addon-packages.
 
 ## authors
 The addon authors, one row per author group of the main table's `author` column (see
-[author](addons.md#author)), most addons first. Parquet only.
+[author](addons.md#author)), most addons first.
 - `author_id` is the main table's `author.id`: an anonymous label that can change between snapshots.
 - `addon_count` and `addon_ids` are the author's addons in the catalog; `forked_addon_count` how many of them are
   forks of another addon (`forked_from` is set).

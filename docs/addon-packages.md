@@ -141,7 +141,7 @@ Packages are already zips, and most stay unchanged between snapshots, so they ar
   package's SHA-256, so a path already on HuggingFace has the same content. `packages` is not in
   `huggingface.synced_dirs`, so `prune_orphans` never deletes a remote package, even if a local file is lost. Old
   versions stay on HuggingFace unless removed by hand. BUNDLE writes `bundle/.gitattributes` from
-  `huggingface/gitattributes.txt` (the Hub defaults plus `*.ankiaddon` and `*.xlsx` rules), and UPLOAD pushes it
+  `huggingface/gitattributes.txt` (the Hub defaults plus an `*.ankiaddon` rule), and UPLOAD pushes it
   in its own commit before anything else, so packages are stored in LFS. Without a rule, the Hub appended a line
   per LFS file and kept packages under 100 KB as regular files; a regular package counts as missing, so the first
   upload with the rule re-sent those once as LFS.

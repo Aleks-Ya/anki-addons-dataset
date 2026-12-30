@@ -16,7 +16,6 @@ from anki_addons_dataset.collector.ankiweb.ankiweb_service import AnkiWebService
 from anki_addons_dataset.collector.ankiweb.author_page_downloader import AuthorPageDownloader
 from anki_addons_dataset.collector.ankiweb.page_downloader import PageDownloader
 from anki_addons_dataset.collector.collector_facade import CollectorFacade
-from anki_addons_dataset.collector.dataset_metadata import DatasetMetadata
 from anki_addons_dataset.collector.github.github_enricher import GithubEnricher
 from anki_addons_dataset.collector.github.github_repo_selector import GithubRepoSelector
 from anki_addons_dataset.collector.github.github_rest_client import GithubRestClient
@@ -24,13 +23,12 @@ from anki_addons_dataset.collector.github.github_service import GithubService
 from anki_addons_dataset.collector.overrider.overrider import Overrider
 from anki_addons_dataset.common.data_types import AddonId, GithubRepo, GithubUserName, GithubRepoName, LastPostedAt, \
     URL, PostsCount, AddonInfo, AddonHeader, AddonPage, GithubInfo, AnkiForumInfo, LanguageName, AddonInfos, \
-    DatasetSnapshotMetadata, RawMetadata, AnkiVersion, AnkiPointVersion, AnkiVersionKind, AddonBranch, HtmlStr, \
+    AnkiVersion, AnkiPointVersion, AnkiVersionKind, AddonBranch, HtmlStr, \
     SnapshotDate, ReportDate, ScriptVersion, AddonRating, UpdateDate, AddonTitle, AddonDescription, PageLoadTimeout, \
     ElementWaitTimeout, AiInfo, AiSummary, AiTag, AiModel, AuthorInfo, AuthorId, AnkiForumTopicSource, GithubRelease, \
     GithubReleaseAsset, GithubContributor, GithubIssueHistory
 from anki_addons_dataset.common.working_dir import WorkingDir, SnapshotDir
 from anki_addons_dataset.config.app_config import AppConfig, AiConfig, GithubConfig, HuggingFaceConfig
-from anki_addons_dataset.exporter.xlsx.xlsx_exporter import XlsxExporter
 from anki_addons_dataset.facade.facade import Facade
 from anki_addons_dataset.huggingface.hugging_face_client import HuggingFaceClient
 from anki_addons_dataset.initializer.working_dir_backup import WorkingDirBackup
@@ -302,11 +300,6 @@ def github_repo() -> GithubRepo:
 
 
 @pytest.fixture
-def xlsx_exporter(snapshot_dir: SnapshotDir) -> XlsxExporter:
-    return XlsxExporter(snapshot_dir.get_final_dir())
-
-
-@pytest.fixture
 def working_dir_backup(working_dir: WorkingDir) -> WorkingDirBackup:
     return WorkingDirBackup(working_dir)
 
@@ -331,17 +324,6 @@ def facade(working_dir: WorkingDir, hugging_face_client: HuggingFaceClient, app_
 @pytest.fixture
 def script_version() -> ScriptVersion:
     return ScriptVersion("0.12.0")
-
-
-@pytest.fixture
-def raw_metadata(script_version: ScriptVersion) -> RawMetadata:
-    return RawMetadata(start_timestamp=datetime(2025, 10, 25), script_version=script_version)
-
-
-@pytest.fixture
-def dataset_snapshot_metadata(snapshot_dir: SnapshotDir, script_version: ScriptVersion,
-                              report_date: ReportDate) -> DatasetSnapshotMetadata:
-    return DatasetMetadata.create_dataset_snapshot_metadata(snapshot_dir, script_version, report_date)
 
 
 @pytest.fixture

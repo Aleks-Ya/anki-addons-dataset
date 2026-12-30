@@ -264,13 +264,13 @@ def test_prune_orphans_deletes_only_files_absent_locally(tmp_path: Path):
     history_tree = [
         __repo_file("history/2026-01-01/raw.zip"),        # kept
         __repo_file("history/2026-01-01/addons.parquet"),  # kept
-        __repo_file("history/2026-01-01/addons.xlsx"),     # orphan: removed locally
+        __repo_file("history/2026-01-01/removed.parquet"),  # orphan: removed locally
         __repo_file("history/2025-12-31/raw.zip"),         # orphan: snapshot removed locally
         Mock(spec=RepoFolder),                              # folders are ignored
     ]
     latest_tree = [
         __repo_file("latest/addons.parquet"),  # kept
-        __repo_file("latest/addons.xlsx"),      # orphan: removed locally
+        __repo_file("latest/removed.parquet"),  # orphan: removed locally
     ]
     api.list_repo_tree.side_effect = [history_tree, latest_tree]
     client: HuggingFaceClient = HuggingFaceClient(api, __config())
@@ -280,9 +280,9 @@ def test_prune_orphans_deletes_only_files_absent_locally(tmp_path: Path):
     api.delete_files.assert_called_once()
     deleted: set[str] = set(api.delete_files.call_args.kwargs["delete_patterns"])
     assert deleted == {
-        "history/2026-01-01/addons.xlsx",
+        "history/2026-01-01/removed.parquet",
         "history/2025-12-31/raw.zip",
-        "latest/addons.xlsx",
+        "latest/removed.parquet",
     }
 
 
@@ -312,7 +312,7 @@ def test_verify_write_access_checks_dataset_write_permission():
 def test_repo_id_and_synced_dirs_come_from_the_config(tmp_path: Path):
     __build_bundle(tmp_path)
     api: HfApi = Mock(spec=HfApi)
-    api.list_repo_tree.return_value = [__repo_file("history/2026-01-01/gone.xlsx")]
+    api.list_repo_tree.return_value = [__repo_file("history/2026-01-01/gone.parquet")]
     config: HuggingFaceConfig = HuggingFaceConfig(repo_id="Someone/scratch", synced_dirs=["history"])
     client: HuggingFaceClient = HuggingFaceClient(api, config)
 
@@ -324,7 +324,7 @@ def test_repo_id_and_synced_dirs_come_from_the_config(tmp_path: Path):
     assert api.list_repo_tree.call_count == 1
     assert api.list_repo_tree.call_args.kwargs["path_in_repo"] == "history"
     assert api.delete_files.call_args.kwargs["repo_id"] == "Someone/scratch"
-    assert api.delete_files.call_args.kwargs["delete_patterns"] == ["history/2026-01-01/gone.xlsx"]
+    assert api.delete_files.call_args.kwargs["delete_patterns"] == ["history/2026-01-01/gone.parquet"]
 
 
 def test_verify_write_access_raises_permission_error_when_forbidden():

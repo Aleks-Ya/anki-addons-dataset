@@ -25,13 +25,11 @@ dependencies = [
     "beautifulsoup4",
     "mdutils",
     "pyyaml",
-    "XlsxWriter",
     "selenium",
     "huggingface-hub",
     "pandas",
     "pyarrow",
     "seedir",
-    "openpyxl",
     "pydiscourse",
     "humanize",
     "lingua-language-detector",
@@ -78,7 +76,7 @@ dev = [
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["xlsxwriter.*", "pyarrow.*", "pydiscourse.*"]
+module = ["pyarrow.*", "pydiscourse.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

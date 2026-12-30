@@ -57,8 +57,8 @@ from anki_addons_dataset.collector.scan.clamav_scanner import ClamavScanner
 from anki_addons_dataset.collector.scan.package_scanner import PackageScanner
 from anki_addons_dataset.collector.scan.scan_cache_index import ScanCacheIndex
 from anki_addons_dataset.collector.sample_collector import SampleCollector
-from anki_addons_dataset.common.data_types import AddonInfos, DatasetSnapshotMetadata, RawMetadata, \
-    AnkiRelease, SnapshotDate, ReportDate, ScriptVersion, PageLoadTimeout, ElementWaitTimeout, PackageRow, ReviewRow
+from anki_addons_dataset.common.data_types import AddonInfos, DatasetSnapshotMetadata, AnkiRelease, SnapshotDate, \
+    ReportDate, ScriptVersion, PageLoadTimeout, ElementWaitTimeout, PackageRow, ReviewRow
 from anki_addons_dataset.common.json_helper import JsonHelper
 from anki_addons_dataset.common.working_dir import SnapshotDir, WorkingDir
 from anki_addons_dataset.config.app_config import AppConfig
@@ -226,14 +226,12 @@ class CollectorFacade:
         dataset_snapshot_metadata: DatasetSnapshotMetadata = DatasetMetadata.create_dataset_snapshot_metadata(
             snapshot_dir, script_version, report_date)
         DatasetMetadata.write_snapshot_metadata_to_json(snapshot_dir, dataset_snapshot_metadata)
-        raw_metadata_collector: RawMetadataCollector = RawMetadataCollector(snapshot_dir)
-        raw_metadata: RawMetadata = raw_metadata_collector.read_metadata()
         anki_versions: Optional[list[AnkiRelease]] = AnkiVersionsCollector.read(snapshot_dir)
         if anki_versions is None:
             log.warning("No Anki tags in the snapshot, the anki_versions table is skipped")
         exporter_facade.export_all(addon_infos, AiTagVocabulary.definitions(), anki_versions,
                                    self.__review_rows(addon_infos), self.__package_rows(addon_infos),
-                                   AuthorRowBuilder.rows(addon_infos), dataset_snapshot_metadata, raw_metadata)
+                                   AuthorRowBuilder.rows(addon_infos))
         log.info(f"===== Reported snapshot for {snapshot_date} =====\n")
 
     def __ai_provider(self, snapshot_dir: SnapshotDir, offline: bool, shared_index: Optional[AiCacheIndex] = None,

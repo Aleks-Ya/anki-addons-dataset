@@ -5,7 +5,7 @@ from typing import Any
 import pyarrow
 import pyarrow.parquet
 
-from anki_addons_dataset.common.data_types import DATASET_VERSION, DatasetSnapshotMetadata, RawMetadata, \
+from anki_addons_dataset.common.data_types import DATASET_VERSION, \
     AiTagDefinition, AiTag, AiTagGroup, AddonInfos
 from anki_addons_dataset.common.working_dir import SnapshotDir
 from anki_addons_dataset.exporter.parquet.parquet_exporter import ParquetExporter
@@ -31,25 +31,22 @@ def __parquet_columns(file: Path) -> dict[str, str]:
     return columns
 
 
-def __published_tables(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                       raw_metadata: RawMetadata) -> dict[str, dict[str, str]]:
+def __published_tables(snapshot_dir: SnapshotDir) -> dict[str, dict[str, str]]:
     final_dir: Path = snapshot_dir.get_final_dir()
     exporter: ParquetExporter = ParquetExporter(final_dir)
-    exporter.export_addon_infos(AddonInfos([]), dataset_snapshot_metadata, raw_metadata)
-    exporter.export_tags([AiTagDefinition(AiTag("statistics"), AiTagGroup("function"), "Graphs")],
-                         dataset_snapshot_metadata, raw_metadata)
-    exporter.export_anki_versions([], dataset_snapshot_metadata, raw_metadata)
+    exporter.export_addon_infos(AddonInfos([]))
+    exporter.export_tags([AiTagDefinition(AiTag("statistics"), AiTagGroup("function"), "Graphs")])
+    exporter.export_anki_versions([])
     exporter.export_reviews([])
     exporter.export_packages([])
     exporter.export_authors([])
-    parquet_dir: Path = final_dir / "parquet"
     return {
-        "data": __parquet_columns(parquet_dir / "data.parquet"),
-        "tags": __parquet_columns(parquet_dir / "tags.parquet"),
-        "anki_versions": __parquet_columns(parquet_dir / "anki_versions.parquet"),
-        "reviews": __parquet_columns(parquet_dir / "reviews.parquet"),
-        "packages": __parquet_columns(parquet_dir / "packages.parquet"),
-        "authors": __parquet_columns(parquet_dir / "authors.parquet"),
+        "data": __parquet_columns(final_dir / "data.parquet"),
+        "tags": __parquet_columns(final_dir / "tags.parquet"),
+        "anki_versions": __parquet_columns(final_dir / "anki_versions.parquet"),
+        "reviews": __parquet_columns(final_dir / "reviews.parquet"),
+        "packages": __parquet_columns(final_dir / "packages.parquet"),
+        "authors": __parquet_columns(final_dir / "authors.parquet"),
     }
 
 
@@ -74,13 +71,11 @@ def __changes(expected: dict[str, dict[str, str]], actual: dict[str, dict[str, s
     return added, broken
 
 
-def test_published_schema_matches_the_dataset_version(snapshot_dir: SnapshotDir,
-                                                      dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                                                      raw_metadata: RawMetadata):
+def test_published_schema_matches_the_dataset_version(snapshot_dir: SnapshotDir):
     expected: dict[str, Any] = json.loads(SCHEMA_FILE.read_text())
     actual: dict[str, Any] = {
         "dataset_version": DATASET_VERSION,
-        "tables": __published_tables(snapshot_dir, dataset_snapshot_metadata, raw_metadata),
+        "tables": __published_tables(snapshot_dir),
     }
     if actual == expected:
         return

@@ -8,7 +8,7 @@ import pandas.testing as pdt
 import pyarrow
 import pyarrow.parquet
 
-from anki_addons_dataset.common.data_types import AddonInfos, DatasetSnapshotMetadata, RawMetadata, \
+from anki_addons_dataset.common.data_types import AddonInfos, \
     AiTagDefinition, AiTag, AiTagGroup, AnkiRelease, AnkiVersion, AnkiPointVersion, ReviewRow, ReviewVote, AddonId, \
     LanguageName, PackageRow, AddonReview, AddonPackage, PackageScan, SpdxLicense, PackageLicenseSource, AuthorRow, \
     AuthorId, UpdateDate, GithubUserName
@@ -20,13 +20,12 @@ __PACKAGE_NAME: str = f"45-2026-01-15-{'0123456789abcdef' * 4}.ankiaddon"
 __OTHER_PACKAGE_NAME: str = f"45-2026-01-15-{'fedcba9876543210' * 4}.ankiaddon"
 
 
-def test_export_addon_infos(snapshot_dir: SnapshotDir, addon_infos: AddonInfos,
-                            dataset_snapshot_metadata: DatasetSnapshotMetadata, raw_metadata: RawMetadata):
+def test_export_addon_infos(snapshot_dir: SnapshotDir, addon_infos: AddonInfos):
     final_dir: Path = snapshot_dir.get_final_dir()
     exporter: ParquetExporter = ParquetExporter(final_dir)
-    exporter.export_addon_infos(addon_infos, dataset_snapshot_metadata, raw_metadata)
+    exporter.export_addon_infos(addon_infos)
 
-    act_file: Path = final_dir / "parquet" / "data.parquet"
+    act_file: Path = final_dir / "data.parquet"
     act_df: DataFrame = pandas.read_parquet(act_file)
     exp_df: DataFrame = DataFrame(
         [{
@@ -134,12 +133,11 @@ def test_export_addon_infos(snapshot_dir: SnapshotDir, addon_infos: AddonInfos,
 
 
 def test_export_addon_infos_keeps_declared_types_of_null_fields(
-        snapshot_dir: SnapshotDir, addon_infos: AddonInfos, dataset_snapshot_metadata: DatasetSnapshotMetadata,
-        raw_metadata: RawMetadata):
+        snapshot_dir: SnapshotDir, addon_infos: AddonInfos):
     final_dir: Path = snapshot_dir.get_final_dir()
-    ParquetExporter(final_dir).export_addon_infos(addon_infos, dataset_snapshot_metadata, raw_metadata)
+    ParquetExporter(final_dir).export_addon_infos(addon_infos)
 
-    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "data.parquet")
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "data.parquet")
     github: pyarrow.StructType = schema.field("github").type
     assert github.field("license").type == pyarrow.string()
     assert pyarrow.types.is_struct(github.field("manifest").type)
@@ -148,15 +146,14 @@ def test_export_addon_infos_keeps_declared_types_of_null_fields(
     assert schema.field("duplicates").type.value_type == pyarrow.int64()
 
 
-def test_export_tags(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                     raw_metadata: RawMetadata):
+def test_export_tags(snapshot_dir: SnapshotDir):
     tags: list[AiTagDefinition] = [AiTagDefinition(AiTag("statistics"), AiTagGroup("function"), "Graphs"),
                                    AiTagDefinition(AiTag("paid"), AiTagGroup("status"), "Patreon-only")]
     final_dir: Path = snapshot_dir.get_final_dir()
     exporter: ParquetExporter = ParquetExporter(final_dir)
-    exporter.export_tags(tags, dataset_snapshot_metadata, raw_metadata)
+    exporter.export_tags(tags)
 
-    act_file: Path = final_dir / "parquet" / "tags.parquet"
+    act_file: Path = final_dir / "tags.parquet"
     act_df: DataFrame = pandas.read_parquet(act_file)
     exp_df: DataFrame = DataFrame(
         [{'name': 'statistics', 'group': 'function', 'description': 'Graphs'},
@@ -167,16 +164,15 @@ def test_export_tags(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: Datas
         [("name", pyarrow.string()), ("group", pyarrow.string()), ("description", pyarrow.string())])
 
 
-def test_export_anki_versions(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                              raw_metadata: RawMetadata):
+def test_export_anki_versions(snapshot_dir: SnapshotDir):
     anki_versions: list[AnkiRelease] = [
         AnkiRelease(AnkiVersion("25.09.2"), AnkiPointVersion(250902), date(2025, 10, 1)),
         AnkiRelease(AnkiVersion("2.1.66"), AnkiPointVersion(66))]
     final_dir: Path = snapshot_dir.get_final_dir()
     exporter: ParquetExporter = ParquetExporter(final_dir)
-    exporter.export_anki_versions(anki_versions, dataset_snapshot_metadata, raw_metadata)
+    exporter.export_anki_versions(anki_versions)
 
-    act_file: Path = final_dir / "parquet" / "anki_versions.parquet"
+    act_file: Path = final_dir / "anki_versions.parquet"
     act_df: DataFrame = pandas.read_parquet(act_file)
     exp_df: DataFrame = DataFrame([{'version': '25.09.2', 'point_version': 250902, 'release_date': date(2025, 10, 1)},
                                    {'version': '2.1.66', 'point_version': 66, 'release_date': None}])
@@ -184,27 +180,25 @@ def test_export_anki_versions(snapshot_dir: SnapshotDir, dataset_snapshot_metada
 
 
 def test_export_anki_versions_without_dates_keeps_date_type(
-        snapshot_dir: SnapshotDir, dataset_snapshot_metadata: DatasetSnapshotMetadata, raw_metadata: RawMetadata):
+        snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     exporter: ParquetExporter = ParquetExporter(final_dir)
-    exporter.export_anki_versions([AnkiRelease(AnkiVersion("2.1.66"), AnkiPointVersion(66))],
-                                  dataset_snapshot_metadata, raw_metadata)
+    exporter.export_anki_versions([AnkiRelease(AnkiVersion("2.1.66"), AnkiPointVersion(66))])
 
-    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "anki_versions.parquet")
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "anki_versions.parquet")
     assert schema.field("release_date").type == pyarrow.date32()
 
 
-def test_export_anki_versions_empty(snapshot_dir: SnapshotDir, dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                                    raw_metadata: RawMetadata):
+def test_export_anki_versions_empty(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     exporter: ParquetExporter = ParquetExporter(final_dir)
-    exporter.export_anki_versions([], dataset_snapshot_metadata, raw_metadata)
+    exporter.export_anki_versions([])
 
-    act_df: DataFrame = pandas.read_parquet(final_dir / "parquet" / "anki_versions.parquet")
+    act_df: DataFrame = pandas.read_parquet(final_dir / "anki_versions.parquet")
     assert list(act_df.columns) == ['version', 'point_version', 'release_date']
     assert str(act_df['point_version'].dtype) == 'int64'
     assert act_df.empty
-    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "anki_versions.parquet")
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "anki_versions.parquet")
     assert schema.field("release_date").type == pyarrow.date32()
 
 
@@ -216,7 +210,7 @@ def test_export_reviews(snapshot_dir: SnapshotDir):
     exporter: ParquetExporter = ParquetExporter(final_dir)
     exporter.export_reviews(reviews)
 
-    act_df: DataFrame = pandas.read_parquet(final_dir / "parquet" / "reviews.parquet")
+    act_df: DataFrame = pandas.read_parquet(final_dir / "reviews.parquet")
     exp_df: DataFrame = DataFrame([
         {'addon_id': 1188705668, 'date': date(2026, 7, 5), 'vote': 'dislike', 'text': 'Produces errors',
          'author_reply': None},
@@ -230,10 +224,10 @@ def test_export_reviews_empty(snapshot_dir: SnapshotDir):
     exporter: ParquetExporter = ParquetExporter(final_dir)
     exporter.export_reviews([])
 
-    act_df: DataFrame = pandas.read_parquet(final_dir / "parquet" / "reviews.parquet")
+    act_df: DataFrame = pandas.read_parquet(final_dir / "reviews.parquet")
     assert list(act_df.columns) == ['addon_id', 'date', 'vote', 'text', 'author_reply']
     assert act_df.empty
-    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "reviews.parquet")
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "reviews.parquet")
     assert schema.field("author_reply").type == pyarrow.string()
     assert schema.field("date").type == pyarrow.date32()
 
@@ -246,7 +240,7 @@ def test_export_packages(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_packages(packages)
 
-    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "parquet" / "packages.parquet").to_pylist()
+    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "packages.parquet").to_pylist()
     assert act_rows == [{'addon_id': 100, 'file_name': __PACKAGE_NAME,
                          'min_point_version': 45, 'updated': date(2026, 1, 15), 'size_bytes': 10,
                          'manifest_json': '{"name": "A"}', 'config_json': None, 'file_count': 2,
@@ -268,7 +262,7 @@ def test_export_packages_with_a_scan(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_packages(packages)
 
-    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "parquet" / "packages.parquet",
+    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "packages.parquet",
                                                       columns=["clamav_signatures", "clamav_database_version"]) \
         .to_pylist()
     assert act_rows == [{'clamav_signatures': ['Win.Trojan.Agent-1'], 'clamav_database_version': 28181},
@@ -283,7 +277,7 @@ def test_export_packages_with_a_license(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_packages(packages)
 
-    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "parquet" / "packages.parquet",
+    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "packages.parquet",
                                                       columns=["license", "license_source", "license_file"]) \
         .to_pylist()
     assert act_rows == [{'license': 'MIT', 'license_source': 'file', 'license_file': 'LICENSE'}]
@@ -293,14 +287,14 @@ def test_export_packages_empty_keeps_types(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_packages([])
 
-    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "packages.parquet")
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "packages.parquet")
     assert schema.names == ['addon_id', 'file_name', 'min_point_version', 'updated', 'size_bytes', 'manifest_json',
                             'config_json', 'file_count', 'uncompressed_bytes', 'python_file_count', 'python_lines',
                             'files', 'language_bytes', 'clamav_signatures', 'clamav_database_version', 'license',
                             'license_source', 'license_file']
     assert schema.field("updated").type == pyarrow.date32()
     assert schema.field("files").type == pyarrow.list_(pyarrow.string())
-    assert pyarrow.parquet.read_table(final_dir / "parquet" / "packages.parquet").num_rows == 0
+    assert pyarrow.parquet.read_table(final_dir / "packages.parquet").num_rows == 0
 
 
 def test_export_authors(snapshot_dir: SnapshotDir):
@@ -310,7 +304,7 @@ def test_export_authors(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_authors(authors)
 
-    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "parquet" / "authors.parquet").to_pylist()
+    act_rows: list[dict] = pyarrow.parquet.read_table(final_dir / "authors.parquet").to_pylist()
     assert act_rows == [{'author_id': 10, 'addon_count': 2, 'addon_ids': [10, 20], 'forked_addon_count': 1,
                          'shared_item_count': 5, 'likes': 7, 'dislikes': 3, 'first_update': date(2024, 1, 2),
                          'last_update': date(2026, 2, 3), 'anki_contributions': 12,
@@ -321,8 +315,8 @@ def test_export_authors_empty(snapshot_dir: SnapshotDir):
     final_dir: Path = snapshot_dir.get_final_dir()
     ParquetExporter(final_dir).export_authors([])
 
-    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "parquet" / "authors.parquet")
+    schema: pyarrow.Schema = pyarrow.parquet.read_schema(final_dir / "authors.parquet")
     assert schema.names == ['author_id', 'addon_count', 'addon_ids', 'forked_addon_count', 'shared_item_count',
                             'likes', 'dislikes', 'first_update', 'last_update', 'anki_contributions',
                             'github_account']
-    assert pyarrow.parquet.read_table(final_dir / "parquet" / "authors.parquet").num_rows == 0
+    assert pyarrow.parquet.read_table(final_dir / "authors.parquet").num_rows == 0

@@ -51,9 +51,9 @@ fails the parse. Manifest values are copied as the author wrote them and are oft
 still loads, with the parsed values empty and `unknown`; re-run `parse` to fill them.
 
 ## The `anki_versions` table
-Every snapshot publishes `anki_versions.{parquet,xlsx}` in `3-final/` (the
+Every snapshot publishes `anki_versions.parquet` in `3-final/` (the
 [`anki_versions` table](dataset/tables.md#anki_versions)), for consumers that need the list of Anki versions
-without reading addon data, such as the MCP server. `point_version` comes from `AnkiVersionCodec.to_point` and
+without reading addon data. `point_version` comes from `AnkiVersionCodec.to_point` and
 `release_date` from the GitHub release's `published_at`.
 
 - **DOWNLOAD** makes two requests, each with the ETag reuse of the base snapshot (the newest finished one). It

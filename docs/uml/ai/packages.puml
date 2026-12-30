@@ -26,7 +26,6 @@ folder src {
         folder config
         folder exporter {
             folder parquet
-            folder xlsx
         }
         folder facade
         folder huggingface
@@ -93,7 +92,6 @@ initializer --> common
 initializer --> huggingface
 
 parquet --> common
-xlsx --> common
 
 overrider --> common
 

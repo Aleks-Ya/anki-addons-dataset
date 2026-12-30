@@ -98,11 +98,11 @@ def test_report_snapshots_exports_packages(
 
     collector_facade.report_snapshots(None, report_date)
 
-    packages_df: DataFrame = pandas.read_parquet(snapshot_dir.get_final_dir() / "parquet" / "packages.parquet")
+    packages_df: DataFrame = pandas.read_parquet(snapshot_dir.get_final_dir() / "packages.parquet")
     assert list(packages_df["addon_id"]) == [addon_infos[0].header.id]
     assert list(packages_df["file_name"]) == [__PACKAGE_NAME]
     assert list(packages_df["language_bytes"][0]) == [{"name": "Python", "bytes": 6}]
-    data_df: DataFrame = pandas.read_parquet(snapshot_dir.get_final_dir() / "parquet" / "data.parquet")
+    data_df: DataFrame = pandas.read_parquet(snapshot_dir.get_final_dir() / "data.parquet")
     assert data_df.iloc[0]["package"]["file_name"] == __PACKAGE_NAME
     assert data_df.iloc[0]["package"]["primary_language"] == "Python"
 
@@ -118,9 +118,8 @@ def test_report_snapshots_generates_final_from_dump_without_raw(
     collector_facade.report_snapshots(None, report_date)
 
     final_dir = snapshot_dir.get_final_dir()
-    assert (final_dir / "parquet" / "data.parquet").exists()
-    assert (final_dir / "parquet" / "tags.parquet").exists()
-    assert (final_dir / "xlsx" / "tags.xlsx").exists()
+    assert (final_dir / "data.parquet").exists()
+    assert (final_dir / "tags.parquet").exists()
     assert not (final_dir / "json").exists()
     assert snapshot_dir.get_metadata_json().exists()
     assert stage_marker.exists()
@@ -139,10 +138,9 @@ def test_report_snapshots_exports_anki_versions(
     collector_facade.report_snapshots(None, report_date)
 
     final_dir = snapshot_dir.get_final_dir()
-    pdt.assert_frame_equal(pandas.read_parquet(final_dir / "parquet" / "anki_versions.parquet"), DataFrame([
+    pdt.assert_frame_equal(pandas.read_parquet(final_dir / "anki_versions.parquet"), DataFrame([
         {"version": "25.09.2", "point_version": 250902, "release_date": date(2025, 10, 1)},
         {"version": "2.1.66", "point_version": 66, "release_date": None}]))
-    assert (final_dir / "xlsx" / "anki_versions.xlsx").exists()
 
 
 def test_report_snapshots_exports_reviews_newest_first(
@@ -157,12 +155,11 @@ def test_report_snapshots_exports_reviews_newest_first(
 
     final_dir = snapshot_dir.get_final_dir()
     addon_id: int = addon_infos[0].header.id
-    pdt.assert_frame_equal(pandas.read_parquet(final_dir / "parquet" / "reviews.parquet"), DataFrame([
+    pdt.assert_frame_equal(pandas.read_parquet(final_dir / "reviews.parquet"), DataFrame([
         {"addon_id": addon_id, "date": date(2026, 7, 5), "vote": "dislike", "text": "Produces errors",
          "author_reply": None},
         {"addon_id": addon_id, "date": date(2025, 6, 6), "vote": "like", "text": "Works",
          "author_reply": "Thank you!"}]))
-    assert not (final_dir / "xlsx" / "reviews.xlsx").exists()
 
 
 def test_report_snapshots_without_anki_tags_skips_anki_versions(
@@ -174,9 +171,8 @@ def test_report_snapshots_without_anki_tags_skips_anki_versions(
         collector_facade.report_snapshots(None, report_date)
 
     final_dir = snapshot_dir.get_final_dir()
-    assert (final_dir / "parquet" / "tags.parquet").exists()
-    assert not (final_dir / "parquet" / "anki_versions.parquet").exists()
-    assert not (final_dir / "xlsx" / "anki_versions.xlsx").exists()
+    assert (final_dir / "tags.parquet").exists()
+    assert not (final_dir / "anki_versions.parquet").exists()
     assert "the anki_versions table is skipped" in caplog.text
 
 
@@ -325,7 +321,7 @@ def test_report_snapshots_of_a_current_dump_does_not_warn(
     with caplog.at_level(logging.WARNING):
         collector_facade.report_snapshots(None, report_date)
 
-    assert (snapshot_dir.get_final_dir() / "parquet" / "data.parquet").exists()
+    assert (snapshot_dir.get_final_dir() / "data.parquet").exists()
     assert "Dump was parsed with script version" not in caplog.text
 
 
@@ -353,7 +349,7 @@ def test_parse_snapshots_writes_the_dump_and_warns_about_missing_ai_answers(
 def test_summarize_snapshots_fills_the_ai_cache_and_keeps_the_report(
         collector_facade: CollectorFacade, snapshot_dir: SnapshotDir, addon_infos: AddonInfos,
         caplog: pytest.LogCaptureFixture):
-    report_file: Path = snapshot_dir.get_final_dir() / "parquet" / "data.parquet"
+    report_file: Path = snapshot_dir.get_final_dir() / "data.parquet"
     report_file.parent.mkdir(parents=True, exist_ok=True)
     report_file.write_text("existing report")
 

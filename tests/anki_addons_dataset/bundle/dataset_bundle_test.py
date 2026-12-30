@@ -144,8 +144,7 @@ def __identity(file: Path) -> tuple[int, int]:
 
 
 def __final_file(snapshot_dir: SnapshotDir) -> Path:
-    final_file: Path = snapshot_dir.get_final_dir() / "parquet" / "data.parquet"
-    final_file.parent.mkdir(parents=True, exist_ok=True)
+    final_file: Path = snapshot_dir.get_final_dir() / "data.parquet"
     final_file.write_text("data")
     return final_file
 
@@ -162,8 +161,8 @@ def test_second_bundle_keeps_an_unchanged_snapshot(working_dir: WorkingDir, capl
     assert __identity(__bundled_raw_zip(working_dir, "2025-01-01")) == raw_zip_stat
     assert "Keeping the bundle of unchanged snapshot 2025-01-01" in caplog.messages
     bundle_dir: Path = working_dir.get_bundle_dir()
-    assert (bundle_dir / "history" / "2025-01-01" / "parquet" / "data.parquet").read_text() == "data"
-    assert (bundle_dir / "latest" / "parquet" / "data.parquet").read_text() == "data"
+    assert (bundle_dir / "history" / "2025-01-01" / "data.parquet").read_text() == "data"
+    assert (bundle_dir / "latest" / "data.parquet").read_text() == "data"
     assert [file.name for file in (bundle_dir / "packages" / "100").iterdir()] == [__PACKAGE_NAME]
 
 
@@ -181,7 +180,7 @@ def test_changed_final_file_rebuilds_only_its_snapshot(working_dir: WorkingDir):
 
     assert __identity(__bundled_raw_zip(working_dir, "2025-01-01")) == first_stat
     assert __identity(__bundled_raw_zip(working_dir, "2025-02-01")) != second_stat
-    bundled_final: Path = working_dir.get_bundle_dir() / "history" / "2025-02-01" / "parquet" / "data.parquet"
+    bundled_final: Path = working_dir.get_bundle_dir() / "history" / "2025-02-01" / "data.parquet"
     assert bundled_final.read_text() == "regenerated data"
 
 

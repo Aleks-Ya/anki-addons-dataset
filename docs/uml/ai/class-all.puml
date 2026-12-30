@@ -175,7 +175,6 @@ package "anki_addons_dataset" {
   }
 
   package "exporter" {
-    abstract class Exporter
     class ExporterFacade
     class JsonAddonInfo
 
@@ -196,13 +195,6 @@ package "anki_addons_dataset" {
       class ParquetExporter
     }
 
-    package "xlsx" {
-      class AddonInfoSheet
-      class AnkiVersionsSheet
-      class LanguageNameFormatter
-      class TagsSheet
-      class XlsxExporter
-    }
   }
 
   package "huggingface" {
@@ -423,10 +415,7 @@ CachedAiProvider --> AiCacheIndex
 CachedAiProvider --> AiCacheStats
 
 ' Export flow
-ExporterFacade --> Exporter
 ExporterFacade --> SnapshotDir
-ParquetExporter --|> Exporter
-XlsxExporter --|> Exporter
 ParquetExporter --> JsonAddonInfo
 ParquetExporter --> ReviewRow
 JsonAddonInfo --> Details
@@ -442,14 +431,7 @@ AnkiWeb *-- AnkiWebLink
 GitHub *-- Link
 GitHub *-- LanguageBytes
 GitHub *-- Manifest
-XlsxExporter --> AddonInfoSheet
-XlsxExporter --> AnkiVersionsSheet
-XlsxExporter --> TagsSheet
-AddonInfoSheet --> LanguageNameFormatter
-AnkiVersionsSheet --> AnkiRelease
-TagsSheet --> AiTagDefinition
 ExporterFacade --> ParquetExporter
-ExporterFacade --> XlsxExporter
 
 ' Metadata and persistence helpers
 DatasetMetadata --> DatasetSnapshotMetadata

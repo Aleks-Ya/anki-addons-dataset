@@ -75,8 +75,7 @@ folder "~" as home {
                 }
                 file "addon-infos.json" as addonInfosDump <<PARSE dump, not bundled>>
                 folder "3-final" as final <<wiped by REPORT>> {
-                    folder "parquet" as finalParquet
-                    folder "xlsx" as finalXlsx
+                    file "*.parquet" as finalParquet
                 }
                 file "metadata.json" as snapshotMetadata
             }
@@ -88,14 +87,12 @@ folder "~" as home {
                 folder "YYYY-MM-DD" as bundleSnapshot {
                     file "raw.zip" as rawZip
                     file "stage.zip" as stageZip
-                    folder "parquet" as bundleParquet
-                    folder "xlsx" as bundleXlsx
+                    file "*.parquet" as bundleParquet
                     file "metadata.json" as bundleMetadata
                 }
             }
             folder "latest" as bundleLatest <<the newest snapshot>> {
-                folder "parquet" as latestParquet
-                folder "xlsx" as latestXlsx
+                file "*.parquet" as latestParquet
                 file "metadata.json" as latestMetadata
             }
             folder "packages" as bundlePackages {

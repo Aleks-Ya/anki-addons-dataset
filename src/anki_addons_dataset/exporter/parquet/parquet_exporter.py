@@ -8,21 +8,19 @@ import pyarrow
 import pyarrow.parquet
 from pandas import DataFrame
 
-from anki_addons_dataset.common.data_types import AddonInfos, DatasetSnapshotMetadata, RawMetadata, \
-    AiTagDefinition, AnkiRelease, AuthorRow, PackageRow, PackageScan, ReviewRow
-from anki_addons_dataset.exporter.exporter import Exporter
+from anki_addons_dataset.common.data_types import AddonInfos, AiTagDefinition, AnkiRelease, AuthorRow, PackageRow, \
+    PackageScan, ReviewRow
 from anki_addons_dataset.exporter.json_addon_info import JsonAddonInfo, Details
 from anki_addons_dataset.exporter.parquet.arrow_schema import ArrowSchema
 
 log: Logger = logging.getLogger(__name__)
 
 
-class ParquetExporter(Exporter):
+class ParquetExporter:
     def __init__(self, final_dir: Path):
-        super().__init__(final_dir / "parquet")
+        self._final_dir: Path = final_dir
 
-    def export_addon_infos(self, addon_infos: AddonInfos, dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                           raw_metadata: RawMetadata) -> None:
+    def export_addon_infos(self, addon_infos: AddonInfos) -> None:
         json_list: list[Details] = JsonAddonInfo.addon_infos_to_json(addon_infos)
         output_file: Path = self._final_dir / "data.parquet"
         table: pyarrow.Table = pyarrow.Table.from_pylist([dataclasses.asdict(details) for details in json_list],
@@ -30,16 +28,14 @@ class ParquetExporter(Exporter):
         pyarrow.parquet.write_table(table, output_file, compression="zstd")
         log.info(f"Write Parquet to file: {output_file}")
 
-    def export_tags(self, tags: list[AiTagDefinition], dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                    raw_metadata: RawMetadata) -> None:
+    def export_tags(self, tags: list[AiTagDefinition]) -> None:
         output_file: Path = self._final_dir / "tags.parquet"
         table: pyarrow.Table = pyarrow.Table.from_pylist([dataclasses.asdict(tag) for tag in tags],
                                                          schema=ArrowSchema.of(AiTagDefinition))
         pyarrow.parquet.write_table(table, output_file, compression="zstd")
         log.info(f"Write Parquet to file: {output_file}")
 
-    def export_anki_versions(self, anki_versions: list[AnkiRelease], dataset_snapshot_metadata: DatasetSnapshotMetadata,
-                             raw_metadata: RawMetadata) -> None:
+    def export_anki_versions(self, anki_versions: list[AnkiRelease]) -> None:
         output_file: Path = self._final_dir / "anki_versions.parquet"
         schema: pyarrow.Schema = pyarrow.schema([("version", pyarrow.string()), ("point_version", pyarrow.int64()),
                                                  ("release_date", pyarrow.date32())])

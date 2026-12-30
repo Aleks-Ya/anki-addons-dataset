@@ -2,6 +2,16 @@
 
 The versions of the dataset, see [versioning.md](versioning.md).
 
+## 3.0
+The tables moved out of the `parquet/` directory: `latest/parquet/data.parquet` is now `latest/data.parquet`, and the
+same for every table in `latest/` and in every `history/YYYY-MM-DD/`. The columns are the same as in 2.7.
+
+The Excel files, `xlsx/data.xlsx`, `xlsx/tags.xlsx` and `xlsx/anki_versions.xlsx`, are removed from `latest/` and
+from every `history/YYYY-MM-DD/`. The last ones stay in the `v2` branch.
+
+To move from `v2`, which gets no more updates, change the revision to `v3`. Code that reads the files by path also
+needs the new path; code that loads a config by name does not.
+
 ## 2.7
 Addons published from several AnkiWeb accounts by one GitHub user are one author now: author groups whose Contact
 Author links name the same GitHub user account (not an organization, and no fork or repo of another group) are
