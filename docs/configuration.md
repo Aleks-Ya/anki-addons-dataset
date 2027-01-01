@@ -72,3 +72,8 @@ seconds) can be raised on a slow network and are printed by the `info` step:
 ```bash
 uv run anki-addons-dataset download -d 2026-01-01 --page-load-timeout 180 --element-wait-timeout 30
 ```
+
+When Chrome crashes or its session is lost, `download` restarts it and retries the page, up to three times with a
+growing delay (5, 10, 15 s), and logs a warning each time. The run fails only if the page still cannot be loaded. A
+timeout is not retried. A chromedriver that does not answer within 30 s after the page-load timeout counts as a
+browser failure, so it is restarted too.
