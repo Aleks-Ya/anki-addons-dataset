@@ -56,6 +56,7 @@ uv run anki-addons-dataset scan               # ClamAV-scan the addon packages o
 uv run anki-addons-dataset scan -d 2026-01-01 # ...or of one snapshot only
 uv run anki-addons-dataset ai                 # generate AI summaries and tags for every snapshot (costs money)
 uv run anki-addons-dataset ai -d 2026-01-01   # ...or for one snapshot only
+uv run anki-addons-dataset ai --ignore-peak-hours  # ...even in DeepSeek's peak hours, at double the rate
 uv run anki-addons-dataset parse
 uv run anki-addons-dataset parse -d 2026-01-01   # ...or one snapshot only
 uv run anki-addons-dataset parse -l INFO  # change log level (wins over the config file)

@@ -33,6 +33,7 @@ class ScriptArguments:
         parser.add_argument('--element-wait-timeout', type=self.__valid_timeout, default=120)
         parser.add_argument('--sample-addons', type=self.__valid_sample_size, default=None)
         parser.add_argument('--incremental', action='store_true')
+        parser.add_argument('--ignore-peak-hours', action='store_true')
         self.namespace: Namespace = parser.parse_intermixed_args()
         if self.is_monthly() and (self.is_daily() or self.namespace.incremental):
             parser.error("'monthly' makes a full snapshot: it cannot be combined with 'daily' or '--incremental'")
@@ -99,6 +100,9 @@ class ScriptArguments:
 
     def is_incremental(self) -> bool:
         return self.namespace.incremental or self.is_daily()
+
+    def is_ignore_peak_hours(self) -> bool:
+        return self.namespace.ignore_peak_hours
 
     def get_page_load_timeout(self) -> PageLoadTimeout:
         return PageLoadTimeout(self.namespace.page_load_timeout)

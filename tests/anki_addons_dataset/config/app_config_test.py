@@ -235,6 +235,13 @@ def test_with_sample_on_an_unsampled_config():
     assert defaults.with_sample(20).sample == SampleConfig(addons=20)
 
 
+def test_with_ignore_peak_hours():
+    defaults: AppConfig = AppConfig.defaults()
+    assert defaults.ai.check_peak_hours
+    assert defaults.with_ignore_peak_hours(False) is defaults
+    assert defaults.with_ignore_peak_hours(True) == replace(defaults, ai=replace(defaults.ai, check_peak_hours=False))
+
+
 def test_default_log_file_lands_in_the_working_dir():
     config: AppConfig = replace(AppConfig.defaults(), working_dir=Path("/data/anki"))
     assert config.resolved_logging().file == Path("/data/anki/logs/anki-addons-dataset.log")

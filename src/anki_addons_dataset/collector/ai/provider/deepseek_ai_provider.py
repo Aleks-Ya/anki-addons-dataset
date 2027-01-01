@@ -52,7 +52,8 @@ class DeepSeekAiProvider(OpenAiAiProvider):
         end_local: datetime = end.astimezone(local_tz)
         return (f"DeepSeek peak hours ({PEAK_HOURS_DESCRIPTION}): it is {now_local:%Y-%m-%d %H:%M:%S %Z} and the rate "
                 f"is double the off-peak one. The next off-peak window is from "
-                f"{start_local:%Y-%m-%d %H:%M %Z} to {end_local:%Y-%m-%d %H:%M %Z}.")
+                f"{start_local:%Y-%m-%d %H:%M %Z} to {end_local:%Y-%m-%d %H:%M %Z}. "
+                f"Pass --ignore-peak-hours to run now at the peak rate.")
 
     def response(self, prompt: AiPrompt, instructions: Optional[AiInstructions] = None) -> Optional[AiResponseText]:
         now_utc: datetime = datetime.now(timezone.utc)

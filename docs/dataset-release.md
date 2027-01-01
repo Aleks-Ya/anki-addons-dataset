@@ -16,8 +16,8 @@ All of them read the same config file (`~/.anki-addons-dataset.yaml`) and workin
 ## Daily update
 It needs a finished earlier snapshot in the working directory, the base of the incremental download (after `init`,
 the newest restored monthly snapshot), a running `clamd`, and a time outside
-[DeepSeek's peak hours](ai.md#deepseek-peak-hours). Do not use `all` for it: it starts with `init`, which moves the
-working directory, the daily snapshots included, into `backups/`.
+[DeepSeek's peak hours](ai.md#deepseek-peak-hours) (or `--ignore-peak-hours`, at double the AI rate). Do not use
+`all` for it: it starts with `init`, which moves the working directory, the daily snapshots included, into `backups/`.
 
 1. Run the update: `uvx --refresh anki-addons-dataset daily` from a PyPI release, or
    `uv run anki-addons-dataset daily` from sources. It runs `info download --incremental scan ai parse report bundle
@@ -62,7 +62,7 @@ report bundle upload` over every snapshot in the working directory and downloads
 other steps, `-d` or `--incremental`. Run it after that day's daily update, so `latest/` is the newest snapshot too.
 
 It needs what the daily update needs (a running `clamd`, a time outside
-[DeepSeek's peak hours](ai.md#deepseek-peak-hours)) and takes longer:
+[DeepSeek's peak hours](ai.md#deepseek-peak-hours) or `--ignore-peak-hours`) and takes longer:
 
 - `scan` rescans every package once with the current signature database (about 5,500, around 10 minutes): a
   full snapshot accepts only a result of today's version, see [Malware scan](addon-packages.md#malware-scan).

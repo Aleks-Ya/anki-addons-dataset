@@ -9,7 +9,8 @@ rejected by the API, an AI API key file that is absent, empty or rejected by the
 HuggingFace write access. All three checks need network access: the AI one asks the configured endpoint
 for the shortest possible answer, so it costs a handful of tokens per `info` run, and it reports the
 remaining balance where the provider exposes it (DeepSeek does). Against DeepSeek the check also
-inherits the [peak-hour refusal](ai.md#deepseek-peak-hours). Last, it checks the local `clamd` daemon
+inherits the [peak-hour refusal](ai.md#deepseek-peak-hours), which `--ignore-peak-hours` switches off.
+Last, it checks the local `clamd` daemon
 (see [Malware scan](addon-packages.md#malware-scan)).
 
 A single invocation runs the steps it is given, in that order:

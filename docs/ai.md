@@ -95,6 +95,15 @@ Against the default DeepSeek endpoint, `ai` refuses to run during DeepSeek's pea
 (01:00-04:00 and 06:00-10:00 UTC, Monday through Friday), when the rate is double the off-peak
 one, and fails with an error naming the peak hours and the next off-peak window in the local
 timezone. Chinese public holidays are ignored: they only turn peak hours into off-peak ones, so the
-check never lets a peak-rate request through. The configuration file cannot switch the check off; only
-the integration tests do (`check_peak_hours=False` in `tests_integration/conftest.py`), so they run at
+check never lets a peak-rate request through.
+
+`--ignore-peak-hours` switches the check off for one run, which then may bill the peak rate. It works with any step,
+`all`, `daily`, `monthly`, `auto` and `reprocess` included, and covers the AI check of `info` too:
+
+```bash
+anki-addons-dataset ai --ignore-peak-hours
+```
+
+There is no configuration file key for it, so the peak rate is always a choice made for a single run. The
+integration tests also skip the check (`check_peak_hours=False` in `tests_integration/conftest.py`), so they run at
 any hour and may bill the peak rate.

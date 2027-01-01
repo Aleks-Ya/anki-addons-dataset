@@ -70,7 +70,8 @@ def test_peak_hours_message_names_the_off_peak_window_in_local_time() -> None:
 
     assert message == ("DeepSeek peak hours (01:00-04:00 and 06:00-10:00 UTC, Monday through Friday): it is "
                        "2026-09-28 09:30:00 MSK and the rate is double the off-peak one. The next off-peak window "
-                       "is from 2026-09-28 13:00 MSK to 2026-09-29 04:00 MSK.")
+                       "is from 2026-09-28 13:00 MSK to 2026-09-29 04:00 MSK. "
+                       "Pass --ignore-peak-hours to run now at the peak rate.")
 
 
 @pytest.mark.parametrize("endpoint", ["https://api.deepseek.com", "https://api.deepseek.com/",

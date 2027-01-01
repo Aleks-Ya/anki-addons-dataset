@@ -80,6 +80,9 @@ class AppConfig:
         return self if addons is None or addons == self.sample.addons \
             else replace(self, sample=SampleConfig(addons=addons))
 
+    def with_ignore_peak_hours(self, ignore: bool) -> 'AppConfig':
+        return replace(self, ai=replace(self.ai, check_peak_hours=False)) if ignore else self
+
     @staticmethod
     def defaults() -> 'AppConfig':
         return AppConfig(

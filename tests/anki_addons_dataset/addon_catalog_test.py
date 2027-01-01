@@ -284,6 +284,20 @@ def test_run_rejects_an_upload_of_a_sampled_run_before_any_step(monkeypatch: Mon
     facade_class.return_value.process.assert_not_called()
 
 
+@pytest.mark.parametrize("flags, check_peak_hours", [([], True), (["--ignore-peak-hours"], False)])
+def test_run_passes_the_peak_hour_check_to_the_facade(monkeypatch: MonkeyPatch, tmp_path: Path, flags: list[str],
+                                                      check_peak_hours: bool):
+    monkeypatch.setattr(sys, "argv", ["anki-addons-dataset", "ai", *flags, "-w", str(tmp_path / "working-dir"),
+                                      "-c", str(tmp_path / "missing.yaml")])
+    with patch.object(addon_catalog, "Facade") as facade_class, \
+            patch.object(addon_catalog, "HfApi"), \
+            patch.object(addon_catalog.Log, "apply"):
+        addon_catalog._run()
+
+    config: AppConfig = facade_class.call_args.args[2]
+    assert config.ai.check_peak_hours is check_peak_hours
+
+
 def test_run_fails_while_another_run_holds_the_lock(monkeypatch: MonkeyPatch, tmp_path: Path):
     with RunLock(tmp_path / "working-dir" / "run.lock"), \
             patch.object(addon_catalog, "Facade") as facade_class, \

@@ -47,7 +47,8 @@ def _run() -> None:
     config_file: Path = arguments.get_config_file()
     config: AppConfig = ConfigLoader.load(config_file) \
         .with_working_dir(arguments.get_working_dir()) \
-        .with_sample(arguments.get_sample_addons())
+        .with_sample(arguments.get_sample_addons()) \
+        .with_ignore_peak_hours(arguments.is_ignore_peak_hours())
     Log.apply(config.resolved_logging(), arguments.get_log_level())
     log.info(f"Config file: {config_file}" if config_file.is_file()
              else f"Config file: {config_file} (not found, using defaults)")

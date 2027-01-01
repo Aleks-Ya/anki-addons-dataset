@@ -149,6 +149,17 @@ def test_sample_addons(monkeypatch: MonkeyPatch):
     assert arguments.get_sample_addons() == 20
 
 
+def test_peak_hours_are_not_ignored_by_default(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'ai'])
+    assert not ScriptArguments().is_ignore_peak_hours()
+
+
+@pytest.mark.parametrize("operation", ['ai', 'info', 'all', 'daily', 'monthly', 'auto', 'reprocess'])
+def test_ignore_peak_hours_flag(monkeypatch: MonkeyPatch, operation: str):
+    monkeypatch.setattr('sys.argv', ['addon_catalog.py', operation, '--ignore-peak-hours'])
+    assert ScriptArguments().is_ignore_peak_hours()
+
+
 def test_incremental_is_off_by_default(monkeypatch: MonkeyPatch):
     monkeypatch.setattr('sys.argv', ['addon_catalog.py', 'download', '-d', '2026-01-01'])
     assert not ScriptArguments().is_incremental()
